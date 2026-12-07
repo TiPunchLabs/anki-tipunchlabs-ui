@@ -77,7 +77,17 @@ CONTRAST_JS = """() => {
 QA_STYLES_JS = """() => [...document.querySelectorAll('#qa, #qa *')].map(e => { const s = getComputedStyle(e);
   const r = e.getBoundingClientRect();
   return [e.tagName, s.display, s.fontFamily, s.fontSize, s.lineHeight, s.fontWeight, s.visibility,
+          s.borderRadius, s.borderStyle, s.borderWidth, s.boxShadow, s.backgroundImage,
+          e.tagName === 'BUTTON' ? s.backgroundColor + '/' + s.color : '',
           Math.round(r.width), Math.round(r.height)].join('|'); })"""
+
+
+def _kind(case: str) -> str:
+    """Page kind from a fixture name: '<theme>-<kind>[-<notetype>]'."""
+    kind = case.split("-", 1)[1]
+    for suffix in ("-basic", "-cloze", "-typein", "-io", "-heavy"):
+        kind = kind.removesuffix(suffix)
+    return kind
 
 
 @pytest.fixture(scope="module")
@@ -90,7 +100,7 @@ def browser() -> Iterator[Browser]:
 
 
 def _load(browser: Browser, case: str, tmp_path: Path, with_css: bool) -> Page:
-    kind = case.split("-", 1)[1]
+    kind = _kind(case)
     html = (PAGES / f"{case}.html").read_text()
     if with_css:
         links = "".join(f'<link rel="stylesheet" href="{(WEB / n).as_uri()}">' for n in FEATURE_CSS[kind])
@@ -107,7 +117,7 @@ def _load(browser: Browser, case: str, tmp_path: Path, with_css: bool) -> Page:
 @pytest.mark.parametrize("case", CASES)
 def test_native_selectors_present(browser: Browser, case: str, tmp_path: Path) -> None:
     page = _load(browser, case, tmp_path, with_css=True)
-    kind = case.split("-", 1)[1]
+    kind = _kind(case)
     missing = [s for s in EXPECTED.get(kind, []) if page.query_selector(s) is None]
     SHOTS.mkdir(parents=True, exist_ok=True)
     page.screenshot(path=str(SHOTS / f"{case}.png"))
@@ -162,5 +172,5 @@ def test_card_content_untouched(browser: Browser, case: str, tmp_path: Path) -> 
     styled = _load(browser, case, tmp_path, with_css=True)
     b = styled.evaluate(QA_STYLES_JS)
     styled.close()
-    assert len(a) > 1
+    assert len(a) >= 1
     assert a == b

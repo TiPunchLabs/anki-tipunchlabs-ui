@@ -1,5 +1,6 @@
 /* Theme feature: Anki's own variables re-pointed to TiPunch tokens, base typography on chrome pages.
    ---- anki-selectors (26.09.5): :root vars, body.card (reviewer), .toolbar/.hitem, #study, #outer ---- */
+/* Every page, card page included: background only. */
 html:root,
 html:root.night-mode {
   --canvas: var(--amu-bg);
@@ -7,6 +8,10 @@ html:root.night-mode {
   --canvas-inset: var(--amu-surface);
   --canvas-glass: var(--amu-bg);
   --canvas-overlay: var(--amu-surface);
+}
+/* Chrome pages only: text, borders, buttons and radii. The card page (body.card) keeps Anki's values,
+   because card templates (hint buttons, Image Occlusion "Toggle Masks") inherit them inside #qa. */
+html:root:not(:has(> body.card)) {
   --fg: var(--amu-text);
   --fg-subtle: var(--amu-text-light);
   --fg-link: var(--amu-accent);
