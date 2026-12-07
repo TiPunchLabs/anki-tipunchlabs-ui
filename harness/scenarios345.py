@@ -12,7 +12,7 @@ from typing import Any
 
 from harness import snapshot
 from harness.paths import ADDON_SRC, FIXTURES
-from harness.reviewer_driver import click_deck, open_deck_and_study, wait_answer, wait_question
+from harness.reviewer_driver import CARD_KIND_JS, click_deck, open_deck_and_study, wait_answer, wait_question
 from harness.session import Session
 
 INDICATORS_JS = """(() => { const v = id => { const e = document.getElementById(id);
@@ -29,6 +29,38 @@ def back_to_decks(s: Session) -> None:
     time.sleep(0.8)
 
 
+EDITOR = "Edit Current"
+
+
+def close_editor(s: Session, idx: int, card: dict[str, Any]) -> None:
+    """Close the legacy Edit Current window without change by clicking its native Close button.
+
+    26.09.5 opens the legacy EditCurrent (QMainWindow, Svelte editor experiment off): Escape does
+    nothing there; the window's only close control is the Close button of its button box, bottom
+    right (qt/aqt/editcurrent_legacy.py @26.09.5). :72 has no window manager, so X keyboard focus
+    stays on the main window and Ctrl+Return never reaches the editor; a mouse click does.
+    Closure is checked on the X window list, not on DevTools targets.
+    """
+    s.wait_for(lambda: s.window_by_title(EDITOR) is not None, 20, "editor window")
+    time.sleep(1.5)
+    s.shot(f"s3-{idx}-editor-open")
+    x, y, w, h = s.window_rect(s.window_by_title(EDITOR))
+    s.log("editor-open", scenario=3, focused=s.x.focused_window_name(), editor_rect=[x, y, w, h])
+    s.x.click(x + w - 54, y + h - 25)
+    s.wait_for(lambda: s.window_by_title(EDITOR) is None, 20, "editor window closed")
+    time.sleep(1.0)
+    s.pointer_home()
+    hx, hy = s.size[0] - 12, 30
+    s.x.click(hx, hy)  # blank toolbar corner: gives X keyboard focus back to the main window
+    time.sleep(0.5)
+    s.wait_for(lambda: "reviewer" in s.roles(), 20, "reviewer after editor close")
+    back = s.eval("reviewer", CARD_KIND_JS)
+    s.log("editor-closed", scenario=3, windows_after=s.window_titles(), card_after=back, focused=s.x.focused_window_name())
+    if EDITOR in s.window_titles() or back is None or back["text"] != card["text"]:
+        raise RuntimeError(f"editor close not verified: {s.window_titles()} {back}")
+    s.shot(f"s3-{idx}-editor-closed")
+
+
 def scenario3(s: Session) -> None:
     """`*` on two cards, Ctrl+1 on one card, `e` then close the editor without change on one card."""
     for idx, (deck, key) in enumerate([("Anatomie", "*"), ("DevOps", "*"), ("Langues", "ctrl+1"), ("Python", "e")], start=1):
@@ -38,10 +70,7 @@ def scenario3(s: Session) -> None:
         s.x.key(key)
         time.sleep(1.5)
         if key == "e":
-            s.shot(f"s3-{idx}-editor-open")
-            s.x.key("Escape")
-            time.sleep(1.5)
-            s.wait_for(lambda: "reviewer" in s.roles(), 20, "reviewer after editor close")
+            close_editor(s, idx, card)
         after = s.eval("reviewer", INDICATORS_JS)
         s.shot(f"s3-{idx}-{deck}-after-{key.replace('+', '')}")
         s.log("action", scenario=3, deck=deck, key=key, card=card, indicators_before=before, indicators_after=after)

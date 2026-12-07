@@ -81,6 +81,9 @@ class Session:
         """Quit through Ctrl+Q on the main window; fall back to SIGTERM by recorded PID."""
         assert self.proc is not None
         self.log("before-quit")
+        extra = [n for n in self.window_titles() if not n.endswith("- Anki")]
+        if extra:
+            raise RuntimeError(f"windows other than the main window are open before quit: {extra}")
         self.pointer_home()
         self.x.key("ctrl+q")
         code = self.proc.wait(timeout)
@@ -143,6 +146,19 @@ class Session:
         w.configure(x=0, y=0, width=self.size[0], height=self.size[1])
         self.x.d.sync()
         time.sleep(1.0)
+
+    def window_by_title(self, title: str) -> Any | None:
+        """Return the viewable top-level X window with this exact title, or None."""
+        for w in self._top_windows():
+            if str(w.get_wm_name()) == title:
+                return w
+        return None
+
+    def window_rect(self, w: Any) -> tuple[int, int, int, int]:
+        """Screen rectangle (x, y, width, height) of a top-level X window."""
+        geo = w.get_geometry()
+        tr = w.translate_coords(self.x.d.screen().root, 0, 0)
+        return -tr.x, -tr.y, geo.width, geo.height
 
     def set_size(self, width: int, height: int) -> None:
         """Change the main window size (V2 checks at several sizes)."""
