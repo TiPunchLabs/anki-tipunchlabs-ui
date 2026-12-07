@@ -64,7 +64,11 @@ def _controller_state() -> dict:
 
 def _gl_state() -> dict:
     """Test-only: the rendering path Anki chose (profile video driver, Qt Quick graphics API, GL vendor env)."""
-    out: dict = {"video_driver": str(mw.pm.video_driver()) if mw.pm else None}
+    out: dict = {}
+    try:
+        out["video_driver"] = str(mw.pm.video_driver())
+    except Exception as exc:  # noqa: BLE001 - informative only
+        out["video_driver"] = repr(exc)
     try:
         from PyQt6.QtQuick import QQuickWindow
 

@@ -105,9 +105,17 @@ def gl_evidence(s: Session) -> dict[str, Any]:
         "processes": procs,
         "all_processes_software_env": all(all(p["software_env"].values()) for p in procs),
         "nvidia_mapped_by": [p["pid"] for p in procs if any("nvidia" in lib.lower() for lib in p["gl_libs"])],
-        "anki_gl_state": s.drive("gl_state")["result"],
-        "webgl": s.eval("deckbrowser", WEBGL_JS),
+        "anki_gl_state": _safe(lambda: s.drive("gl_state")["result"]),
+        "webgl": _safe(lambda: s.eval("deckbrowser", WEBGL_JS)),
     }
+
+
+def _safe(fn: Any) -> Any:
+    """Informative probes must not abort a bounded run: record the error instead."""
+    try:
+        return fn()
+    except Exception as exc:  # noqa: BLE001 - evidence only
+        return {"error": repr(exc)}
 
 
 def probe_all(s: Session) -> dict[str, Any]:
