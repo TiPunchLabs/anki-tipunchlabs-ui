@@ -1,0 +1,75 @@
+/* Theme feature: Anki's own variables re-pointed to TiPunch tokens, base typography on chrome pages.
+   ---- anki-selectors (26.09.5): :root vars, body.card (reviewer), .toolbar/.hitem, #study, #outer ---- */
+html:root,
+html:root.night-mode {
+  --canvas: var(--amu-bg);
+  --canvas-elevated: var(--amu-bg);
+  --canvas-inset: var(--amu-surface);
+  --canvas-glass: var(--amu-bg);
+  --canvas-overlay: var(--amu-surface);
+  --fg: var(--amu-text);
+  --fg-subtle: var(--amu-text-light);
+  --fg-link: var(--amu-accent);
+  --border: var(--amu-line-30);
+  --border-subtle: var(--amu-line-18);
+  --border-strong: var(--amu-line-40);
+  --border-focus: var(--amu-accent);
+  --button-bg: var(--amu-bg);
+  --button-gradient-start: var(--amu-bg);
+  --button-gradient-end: var(--amu-bg);
+  --button-hover-border: var(--amu-accent);
+  --border-radius: 0;
+  --border-radius-medium: 0;
+  --border-radius-large: 0;
+}
+body:not(.card) {
+  background: var(--amu-bg);
+  color: var(--amu-text);
+  font-family: var(--amu-font-sans);
+  font-weight: 400;
+}
+/* Top toolbar: mono uppercase labels, hairline, no pill, no glass, no shadow. */
+.toolbar,
+body.fancy .toolbar {
+  background: var(--amu-bg) !important;
+  backdrop-filter: none !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  border-bottom: 1px solid var(--amu-line-18);
+}
+.hitem {
+  font-family: var(--amu-font-mono);
+  font-weight: 400;
+  font-size: var(--amu-label-size);
+  letter-spacing: var(--amu-label-tracking);
+  text-transform: uppercase;
+  color: var(--amu-text);
+  padding: 10px 14px;
+  transition: color var(--amu-fast) var(--amu-ease);
+}
+.hitem:hover { color: var(--amu-accent); text-decoration: none; }
+/* Buttons on chrome pages (overview, bottom bars, deck browser bottom). */
+body:not(.card) button {
+  font-family: var(--amu-font-mono);
+  font-size: var(--amu-label-size);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: var(--amu-bg) !important;
+  color: var(--amu-text) !important;
+  border: 1px solid var(--amu-line-40) !important;
+}
+body:not(.card) button:hover { border-color: var(--amu-accent) !important; }
+body:not(.card) button:focus-visible,
+body:not(.card) button:focus { outline: 2px solid var(--amu-accent); outline-offset: 2px; }
+/* Overview */
+#study {
+  background: rgb(var(--amu-ink)) !important;
+  color: var(--amu-bg) !important;
+  border-color: rgb(var(--amu-ink)) !important;
+  padding: 14px 30px;
+}
+#study:hover { background: var(--amu-bg) !important; color: var(--amu-text) !important; }
+.descfont, .description { font-weight: var(--amu-body-weight); line-height: 1.55; }
+h3 { font-weight: 500; letter-spacing: 0.01em; text-transform: uppercase; }

@@ -1,0 +1,79 @@
+/* Deck screen feature: native deck list (table, rows, counts, gear, collapse) restyled by CSS only.
+   ---- anki-selectors (26.09.5): table, th, tr.deck, a.deck, .collapse, .gears, .count, #studiedToday ---- */
+body.fancy table,
+table {
+  background: transparent !important;
+  border: 1px solid var(--amu-line-18) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 0.5rem 0.75rem;
+}
+th {
+  font-family: var(--amu-font-mono);
+  font-weight: 400;
+  font-size: var(--amu-label-size);
+  letter-spacing: var(--amu-label-tracking);
+  text-transform: uppercase;
+  color: var(--amu-text-light);
+  border-bottom: 1px solid var(--amu-line-18);
+  padding: 8px 12px;
+}
+tr.deck td,
+body.fancy tr.deck td {
+  border-bottom: 1px solid var(--amu-line-08);
+  padding: 7px 12px;
+}
+tr.deck td,
+.current td,
+tr:hover:not(.top-level-drag-row) td {
+  border-radius: 0 !important;
+}
+.current td,
+tr:hover:not(.top-level-drag-row) td {
+  background: var(--amu-line-08) !important;
+}
+.current a.deck { color: var(--amu-accent); }
+a.deck {
+  font-family: var(--amu-font-sans);
+  font-weight: 400;
+  color: var(--amu-text);
+}
+a.deck:hover { color: var(--amu-accent); text-decoration: none; }
+.collapse { color: var(--amu-text-light); font-family: var(--amu-font-mono); }
+.count,
+.count span {
+  font-family: var(--amu-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.gears { opacity: 0.7; }
+tr.drag-hover td { border-bottom: 1px solid var(--amu-accent); }
+#studiedToday {
+  font-family: var(--amu-font-mono);
+  font-size: 0.8125rem;
+  color: var(--amu-text-muted);
+}
+.amu-today {
+  display: flex;
+  justify-content: center;
+  gap: 2px;
+  margin: 1.5em auto 0;
+  max-width: 640px;
+}
+.amu-today__item {
+  flex: 1;
+  border: 1px solid var(--amu-line-18);
+  padding: 12px 14px;
+  text-align: left;
+}
+.amu-label {
+  display: block;
+  font-family: var(--amu-font-mono);
+  font-size: var(--amu-label-size);
+  letter-spacing: var(--amu-label-tracking);
+  text-transform: uppercase;
+  color: var(--amu-text-light);
+  margin-bottom: 6px;
+}
+.amu-value { font-family: var(--amu-font-sans); font-size: 1.4rem; font-weight: 500; color: var(--amu-text); }
+.amu-unit { font-family: var(--amu-font-mono); font-size: var(--amu-label-size); margin-left: 6px;
+  color: var(--amu-text-light); text-transform: uppercase; letter-spacing: 0.2em; }
