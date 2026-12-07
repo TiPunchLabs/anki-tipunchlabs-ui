@@ -1,7 +1,7 @@
 """Owner demo: open a disposable Anki 26.09.5 with the POC add-on and fixture F on the laptop screen.
 
 The instance lives entirely under scratch/ (own ANKI_BASE, own XDG dirs, unique single-instance key),
-goes through the same launch preflight as the S2 harness, renders in software (no NVIDIA GL/EGL/Vulkan),
+goes through the same launch preflight as the S2 harness, forces software rendering (Mesa GLX/EGL, lavapipe, Chromium --disable-gpu),
 and is the only process this script ever signals (by its recorded PID).
 Usage: uv run python -m harness.demo [--dry-run] [--theme light|dark]
 """
@@ -32,7 +32,8 @@ ENV_PASSTHROUGH = ("HOME", "USER", "LOGNAME", "PATH", "SHELL", "XAUTHORITY", "XD
 
 # Software rendering on every path Anki 26.09.5 can take. `gldriver6=software` in the base makes
 # aqt.setupGL pick VideoDriver.Software (QQuickWindow software API, Chromium --disable-gpu); the
-# variables below also keep Qt, Chromium and glvnd away from the NVIDIA GL/EGL/Vulkan vendors.
+# variables below also pin Qt, Chromium and glvnd to software or Mesa paths. This does not guarantee that
+# no NVIDIA library or DRM node is touched (Anki loads libGL.so.1; Mesa may use the only DRM device).
 SOFTWARE_ENV = {
     "QTWEBENGINE_CHROMIUM_FLAGS": "--disable-gpu",
     "QT_QUICK_BACKEND": "software",
@@ -44,7 +45,7 @@ SOFTWARE_ENV = {
     "VK_ICD_FILENAMES": "/usr/share/vulkan/icd.d/lvp_icd.json",
 }
 
-_MONITOR_LINE = re.compile(r"^\s*\d+:\s+\+?\*?\S+\s+(\d+)/\d+x(\d+)/\d+\+(-?\d+)\+(-?\d+)\s+(\S+)\s*$")
+_MONITOR_LINE = re.compile(r"^\s*\d+:\s+\+?\*?\S+\s+(\d+)/\d+x(\d+)/\d+([+-]\d+)([+-]\d+)\s+(\S+)\s*$")
 _ANKI_CMD = re.compile(r"(^|/)anki(\s|$)|/usr/local/share/anki/")
 
 
@@ -259,11 +260,29 @@ def main(argv: list[str] | None = None) -> int:
     print(f"\nAnki demo started (PID {proc.pid}), opening on {MONITOR}.")
     print("To close: close the Anki window (or Ctrl+Q in it), or press Ctrl+C here.")
 
+    return supervise(
+        proc, base, run_dir, lambda: place_on_monitor(proc.pid, lambda: proc.poll() is None, display, geom), owners, cleanup
+    )
+
+
+def supervise(
+    proc: subprocess.Popen[bytes],
+    base: Path,
+    run_dir: Path,
+    place: Callable[[], dict],
+    owners: dict[int, str],
+    cleanup: str,
+) -> int:
+    """Place the window (best effort), wait for the recorded child, always print the close/cleanup text."""
     try:
-        placement = place_on_monitor(proc.pid, lambda: proc.poll() is None, display, geom)
-        (run_dir / "placement.json").write_text(json.dumps(placement, indent=2))
-        if not any(w["on_monitor"] for w in placement["windows"]):
-            print(f"Note: could not place the window on {MONITOR}; move it there by hand.")
+        try:
+            placement = place()
+            (run_dir / "placement.json").write_text(json.dumps(placement, indent=2))
+            if not any(w["on_monitor"] for w in placement["windows"]):
+                print(f"Note: could not place the window on {MONITOR}; move it there by hand.")
+        except Exception as exc:  # noqa: BLE001 - any X error must leave Anki supervised
+            (run_dir / "placement-error.txt").write_text(repr(exc))
+            print(f"Note: window placement failed ({exc!r}); move it to {MONITOR} by hand.")
         proc.wait()
     except KeyboardInterrupt:
         if is_ours(proc.pid, base):
@@ -272,8 +291,12 @@ def main(argv: list[str] | None = None) -> int:
             proc.wait(timeout=30)
         except subprocess.TimeoutExpired:
             print(f"Anki (PID {proc.pid}) is still closing; it was sent SIGTERM.")
-    print(f"\nAnki demo closed (exit {proc.returncode}). {owner_check(owners, 'Owner check')}.")
-    print(f"Your own Anki and its data were not used. To delete this demo:\n  {cleanup}")
+    finally:
+        if proc.poll() is None:
+            print(f"\nAnki demo (PID {proc.pid}) is still running: close its window, then run the cleanup below.")
+        else:
+            print(f"\nAnki demo closed (exit {proc.returncode}). {owner_check(owners, 'Owner check')}.")
+        print(f"Your own Anki and its data were not used. To delete this demo:\n  {cleanup}")
     return 0
 
 
