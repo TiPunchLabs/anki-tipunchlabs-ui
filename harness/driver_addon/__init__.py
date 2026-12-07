@@ -117,11 +117,17 @@ def _poll() -> None:
     for f in sorted(INBOX.glob("cmd-*.json")):
         try:
             cmd = json.loads(f.read_text())
+        except ValueError:
+            continue  # not fully written yet: next poll
+        try:
             result = {"ok": True, "result": _handle(cmd)}
         except Exception as exc:  # noqa: BLE001 - report to the harness, never crash Anki
             result = {"ok": False, "error": repr(exc)}
         f.rename(f.with_suffix(".done"))
-        (INBOX / f.name.replace("cmd-", "out-")).write_text(json.dumps(result))
+        out = INBOX / f.name.replace("cmd-", "out-")
+        tmp = INBOX / f".{out.name}.tmp"
+        tmp.write_text(json.dumps(result))
+        tmp.rename(out)
 
 
 def _start() -> None:
