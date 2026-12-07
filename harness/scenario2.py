@@ -69,6 +69,7 @@ def _drive(s: Session, run_name: str, mode: str, deck: str) -> dict:
                 if observed_focus["bottom"]["active"] == key:
                     break
             observed_focus["tab_presses"] = presses
+            s.shot(f"step{i:02d}-tab-focus-ease{key}")
             s.x.key("Return")
             expected = int(key) if observed_focus["bottom"]["active"] == key else None
         else:

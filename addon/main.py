@@ -90,7 +90,10 @@ class Controller:
     def on_set_content(self, web_content: WebContent, context: Any) -> None:
         """Append stylesheets and the probe for every active feature targeting this context."""
         expected: dict[str, list[str]] = {}
-        for feature in self.active():
+        active = self.active()
+        if any(f.owns and f not in active and isinstance(context, f.owns) for f in features.ALL):
+            return
+        for feature in active:
             if not isinstance(context, feature.contexts):
                 continue
             for rel in feature.css:
