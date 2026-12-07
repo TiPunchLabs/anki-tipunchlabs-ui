@@ -21,6 +21,8 @@ PAIRS = {
     "s8-s1-26.11b1": ("final-s8-s1-n", "final-s8-s1-a"),
     "s8-s1-restart-26.11b1": ("final-s8-s1-n-restart", "final-s8-s1-a-restart"),
     "s8-s2-26.11b1": ("final-s8-s2-n", "final-s8-s2-a"),
+    "matrix-light": ("final-mx-n-light", "final-mx-a-light"),
+    "matrix-dark": ("final-mx-n-dark", "final-mx-a-dark"),
 }
 
 

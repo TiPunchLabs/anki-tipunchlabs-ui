@@ -72,7 +72,7 @@ def _run_probe(browser: Browser, page_name: str, expected: dict[str, list[str]],
 def _cases() -> list[tuple[str, str, str]]:
     cases = []
     for feature, contexts in _probe_table().items():
-        for context, _sels in contexts.items():
+        for context in contexts:
             for kind in CONTEXT_PAGES[context]:
                 for theme in ("light", "dark"):
                     base = f"{theme}-{kind}"

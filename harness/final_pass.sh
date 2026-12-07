@@ -28,4 +28,12 @@ r s8-s1-a      harness.scenario1 $P-s8-s1-a addon 26.11b1
 r s8-s2-n      harness.scenario2 $P-s8-s2-n native light 26.11b1
 r s8-s2-a      harness.scenario2 $P-s8-s2-a addon light 26.11b1
 r h6           harness.h6_check $P-h6
+r mx-n-light   harness.matrix $P-mx-n-light native light
+r mx-a-light   harness.matrix $P-mx-a-light addon light
+r mx-n-dark    harness.matrix $P-mx-n-dark native dark
+r mx-a-dark    harness.matrix $P-mx-a-dark addon dark
+r probe        harness.probe_check $P-probe
+# Normal add-on runs must never report a missing probe anchor (only the forced probe check does).
+pf=$(grep -l "probe failed" docs/missions/2026-12-07-s2-poc/evidence/runs/$P-*/anki.log 2>/dev/null | grep -v "/$P-probe/" | wc -l)
+echo "$(date -u +%FT%TZ) probe-failed-in-normal-runs=$pf" >> "$LOG"
 echo "$(date -u +%FT%TZ) end" >> "$LOG"

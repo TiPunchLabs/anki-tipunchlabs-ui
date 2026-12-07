@@ -3,7 +3,8 @@
 Pages under tests/fixtures/pages were captured from a native disposable instance on fixture F
 (harness.scenario1, native mode) with every stylesheet inlined. Checks: native selectors still present,
 bundled fonts load, chrome text contrast >= 4.5:1 (V4), visible focus ring on answer buttons (V4), and
-card content (#qa) computed styles identical with and without our CSS (V3 proxy).
+card content (#qa) computed styles identical with and without our CSS (V3 proxy). Layout checks
+run at both V2 window sizes, 1280x800 and 1920x1080.
 """
 
 from __future__ import annotations
@@ -48,6 +49,7 @@ EXPECTED = {
     ],
 }
 CASES = sorted(p.stem for p in PAGES.glob("*.html"))
+SIZES = {"1280": (1280, 800), "1920": (1920, 1080)}
 
 CONTRAST_JS = """() => {
   const parse = c => { const m = c.match(/rgba?\\(([^)]+)\\)/); if (!m) return [0,0,0,0];
@@ -85,7 +87,7 @@ QA_STYLES_JS = """() => [...document.querySelectorAll('#qa, #qa *')].map(e => { 
 def _kind(case: str) -> str:
     """Page kind from a fixture name: '<theme>-<kind>[-<notetype>]'."""
     kind = case.split("-", 1)[1]
-    for suffix in ("-basic", "-cloze", "-typein", "-io", "-heavy"):
+    for suffix in ("-basicrev", "-basic", "-cloze", "-typein", "-io", "-heavy"):
         kind = kind.removesuffix(suffix)
     return kind
 
@@ -99,7 +101,7 @@ def browser() -> Iterator[Browser]:
         b.close()
 
 
-def _load(browser: Browser, case: str, tmp_path: Path, with_css: bool) -> Page:
+def _load(browser: Browser, case: str, tmp_path: Path, with_css: bool, size: str = "1280") -> Page:
     kind = _kind(case)
     html = (PAGES / f"{case}.html").read_text()
     if with_css:
@@ -107,20 +109,22 @@ def _load(browser: Browser, case: str, tmp_path: Path, with_css: bool) -> Page:
         html = html.replace("</head>", links + "</head>", 1)
     f = tmp_path / f"{case}-{'amu' if with_css else 'native'}.html"
     f.write_text(html)
-    page = browser.new_page(viewport={"width": 1280, "height": 800 if "bottom" not in kind else 120})
+    width, height = SIZES[size]
+    page = browser.new_page(viewport={"width": width, "height": height if "bottom" not in kind else 120})
     page.goto(f.as_uri())
     page.evaluate("() => document.fonts.ready")
     page.wait_for_timeout(100)
     return page
 
 
+@pytest.mark.parametrize("size", SIZES)
 @pytest.mark.parametrize("case", CASES)
-def test_native_selectors_present(browser: Browser, case: str, tmp_path: Path) -> None:
-    page = _load(browser, case, tmp_path, with_css=True)
+def test_native_selectors_present(browser: Browser, case: str, size: str, tmp_path: Path) -> None:
+    page = _load(browser, case, tmp_path, with_css=True, size=size)
     kind = _kind(case)
     missing = [s for s in EXPECTED.get(kind, []) if page.query_selector(s) is None]
     SHOTS.mkdir(parents=True, exist_ok=True)
-    page.screenshot(path=str(SHOTS / f"{case}.png"))
+    page.screenshot(path=str(SHOTS / f"{case}-{size}.png"))
     page.close()
     assert missing == []
 
@@ -135,9 +139,10 @@ def test_bundled_fonts_load(browser: Browser, case: str, tmp_path: Path) -> None
     assert any("AMU" in f for f in loaded)
 
 
+@pytest.mark.parametrize("size", SIZES)
 @pytest.mark.parametrize("case", [c for c in CASES if "reviewer" not in c])
-def test_chrome_text_contrast(browser: Browser, case: str, tmp_path: Path) -> None:
-    page = _load(browser, case, tmp_path, with_css=True)
+def test_chrome_text_contrast(browser: Browser, case: str, size: str, tmp_path: Path) -> None:
+    page = _load(browser, case, tmp_path, with_css=True, size=size)
     rows = page.evaluate(CONTRAST_JS)
     page.close()
     low = [r for r in rows if r["ratio"] < 4.5]
@@ -164,13 +169,22 @@ def test_answer_buttons_focus_ring_and_ease(browser: Browser, case: str, tmp_pat
     assert [r[0] for r in rings] == eases
 
 
+@pytest.mark.parametrize("size", SIZES)
 @pytest.mark.parametrize("case", [c for c in CASES if "reviewer" in c])
-def test_card_content_untouched(browser: Browser, case: str, tmp_path: Path) -> None:
-    native = _load(browser, case, tmp_path, with_css=False)
+def test_card_content_untouched(browser: Browser, case: str, size: str, tmp_path: Path) -> None:
+    native = _load(browser, case, tmp_path, with_css=False, size=size)
     a = native.evaluate(QA_STYLES_JS)
     native.close()
-    styled = _load(browser, case, tmp_path, with_css=True)
+    styled = _load(browser, case, tmp_path, with_css=True, size=size)
     b = styled.evaluate(QA_STYLES_JS)
     styled.close()
     assert len(a) >= 1
     assert a == b
+
+
+def test_six_note_types_captured_per_theme_and_side() -> None:
+    """Every note type of fixture F has its own native question and answer page in both themes."""
+    for theme in ("light", "dark"):
+        for side in ("question", "answer"):
+            for slug in ("basic", "basicrev", "typein", "cloze", "io", "heavy"):
+                assert (PAGES / f"{theme}-reviewer-{side}-{slug}.html").is_file(), (theme, side, slug)
