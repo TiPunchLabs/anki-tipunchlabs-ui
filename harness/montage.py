@@ -68,10 +68,10 @@ def build(prefix: str = "final") -> list[Path]:
     s6 = RUNS_EVIDENCE / f"{prefix}-s6" / "screens"
     if s6.is_dir():
         runs = [
-            RUNS_EVIDENCE / d / "screens"
-            for d in ("final-s6", "final-s6-r1-disabled", "final-s6-r2-enabled", "final-s6-r3-uninstalled")
+            RUNS_EVIDENCE / f"{prefix}{d}" / "screens"
+            for d in ("-s6", "-s6-r1-disabled", "-s6-r2-enabled", "-s6-r3-uninstalled")
         ]
-        shots = sorted(p for r in runs if r.is_dir() for p in r.glob("*.png"))
+        shots = sorted((p for r in runs if r.is_dir() for p in r.glob("*.png")), key=lambda p: p.name)
         for screen in ("1-decks", "2-overview", "3-answer"):
             items = [p for p in shots if p.stem.endswith(screen)]
             dest = out_root / "s6" / f"{screen}-states.png"
