@@ -21,10 +21,10 @@ WEB = ROOT / "addon" / "web"
 SHOTS = ROOT / "test-results" / "css-fixtures"
 BASE = ["fonts.css", "tokens.css", "theme.css"]
 FEATURE_CSS = {
-    "toolbar": BASE,
+    "toolbar": [*BASE, "toolbar.css"],
     "deckbrowser": [*BASE, "deck_screen.css"],
     "deckbrowser-bottom": BASE,
-    "overview": BASE,
+    "overview": [*BASE, "overview.css"],
     "overview-bottom": BASE,
     "reviewer-question": [*BASE, "reviewer.css"],
     "reviewer-answer": [*BASE, "reviewer.css"],
