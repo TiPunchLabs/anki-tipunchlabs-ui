@@ -1,0 +1,34 @@
+/* TiPunch Labs tokens (design system tokens/colors.css, typography.css, spacing.css).
+   No Anki selector here: two RGB triplets carry the palette; Anki's night-mode class picks the theme. */
+html:root {
+  --amu-ink: 17 17 17;
+  --amu-ground: 244 242 237;
+  --amu-surface: #e9e6df;
+  --amu-accent: #4f6f0a;
+  --amu-accent-hover: #3b520a;
+  --amu-font-sans: "AMU Space Grotesk", "Space Grotesk", Helvetica, Arial, sans-serif;
+  --amu-font-mono: "AMU JetBrains Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --amu-text: rgb(var(--amu-ink));
+  --amu-text-muted: rgb(var(--amu-ink) / 0.82);
+  --amu-text-light: rgb(var(--amu-ink) / 0.62);
+  --amu-line-08: rgb(var(--amu-ink) / 0.08);
+  --amu-line-18: rgb(var(--amu-ink) / 0.18);
+  --amu-line-30: rgb(var(--amu-ink) / 0.3);
+  --amu-line-40: rgb(var(--amu-ink) / 0.4);
+  --amu-bg: rgb(var(--amu-ground));
+  --amu-label-size: 0.6875rem;
+  --amu-label-tracking: 0.24em;
+  --amu-body-weight: 300;
+  --amu-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --amu-fast: 0.3s;
+}
+html:root.night-mode {
+  --amu-ink: 255 255 255;
+  --amu-ground: 0 0 0;
+  --amu-surface: #0a0a0a;
+  --amu-accent: #a8cf3e;
+  --amu-accent-hover: #c4e26a;
+}
+@media (prefers-reduced-motion: reduce) {
+  html:root { --amu-fast: 0.01ms; }
+}

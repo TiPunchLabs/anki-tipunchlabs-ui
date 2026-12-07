@@ -1,0 +1,8 @@
+{
+  "features": {
+    "theme": true,
+    "deck_screen": true,
+    "reviewer": true
+  },
+  "deck_screen_today_block": true
+}

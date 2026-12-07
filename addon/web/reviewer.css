@@ -1,0 +1,43 @@
+/* Reviewer feature: bottom bar (Show answer, answer buttons with native intervals) restyled by CSS only.
+   Card content (#qa) is never targeted. Buttons keep data-ease, focusability and default focus.
+   ---- anki-selectors (26.09.5): #outer, #innertable, #middle, #ansbut, button[data-ease], .stattxt, .nobold ---- */
+#outer {
+  border-top: 1px solid var(--amu-line-18) !important;
+  background: var(--amu-bg);
+}
+#middle button,
+#innertable .stat button {
+  font-family: var(--amu-font-mono);
+  font-size: var(--amu-label-size);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: var(--amu-bg) !important;
+  color: var(--amu-text) !important;
+  border: 1px solid var(--amu-line-40) !important;
+  min-width: 96px;
+  padding: 7px 14px;
+  transition: border-color var(--amu-fast) var(--amu-ease), color var(--amu-fast) var(--amu-ease);
+}
+#middle button:hover { border-color: var(--amu-accent) !important; }
+#middle button:focus,
+#middle button:focus-visible {
+  outline: 2px solid var(--amu-accent) !important;
+  outline-offset: 2px;
+}
+#ansbut {
+  background: rgb(var(--amu-ink)) !important;
+  color: var(--amu-bg) !important;
+  border-color: rgb(var(--amu-ink)) !important;
+}
+#ansbut .stattxt { color: var(--amu-text-light); }
+.stattxt,
+.nobold {
+  font-family: var(--amu-font-mono);
+  letter-spacing: 0.08em;
+  color: var(--amu-text-light);
+  text-transform: none;
+}
+button[data-ease="1"] .nobold { color: var(--amu-text); }
+#defease { border-color: rgb(var(--amu-ink)) !important; }

@@ -1,0 +1,6 @@
+{
+  "package": "anki_modern_ui",
+  "name": "Anki Modern UI (POC)",
+  "min_point_version": 260900,
+  "human_version": "0.0.1-poc"
+}

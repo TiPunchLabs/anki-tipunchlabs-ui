@@ -1,0 +1,107 @@
+"""Harness driver add-on (test-only, never shipped). Used in scenarios 1, 6 and 8 and the probe check only.
+
+Polls a command folder given by AMU_DRIVER_DIR and performs Qt-level actions through the same
+functions the native dialogs call: Preferences theme combo, ConfigEditor save (writeConfig + the
+add-on's config-updated action), Add-ons dialog toggle and delete. It never touches the collection.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+
+import aqt
+from aqt import gui_hooks, mw
+from aqt.qt import QTimer
+
+INBOX = Path(os.environ.get("AMU_DRIVER_DIR", "")) if os.environ.get("AMU_DRIVER_DIR") else None
+_timer: QTimer | None = None
+
+
+def _state() -> dict:
+    mgr = mw.addonManager
+    return {
+        "state": mw.state,
+        "theme": int(mw.pm.theme()) if mw.pm else None,
+        "addons": {d: mgr.isEnabled(d) for d in mgr.allAddons()},
+    }
+
+
+def _prefs_theme(index: int) -> dict:
+    dlg = aqt.dialogs.open("Preferences", mw)
+    dlg.form.theme.setCurrentIndex(index)
+    dlg.accept()
+    return {"theme_index": index}
+
+
+def _write_config(addon: str, conf: dict) -> dict:
+    mgr = mw.addonManager
+    mgr.writeConfig(addon, conf)
+    act = mgr.configUpdatedAction(addon)
+    if act:
+        act(conf)
+    return {"written": True, "action_called": bool(act)}
+
+
+def _add_probe_selector(feature: str, context: str, selector: str) -> dict:
+    """Test-only: add a selector the page cannot have to one feature's probe (forced fallback)."""
+    import sys
+
+    feats = sys.modules["anki_modern_ui.features"]
+    f = next(x for x in feats.ALL if x.name == feature)
+    f.probes[context] = (*f.probes.get(context, ()), selector)
+    return {"feature": feature, "context": context, "probes": list(f.probes[context])}
+
+
+def _controller_state() -> dict:
+    """Test-only: the add-on controller's active features and probe failures."""
+    import sys
+
+    ctl = sys.modules["anki_modern_ui.main"].controller
+    return {"active": [f.name for f in ctl.active()], "probe_failed": sorted(ctl.probe_failed)}
+
+
+def _handle(cmd: dict) -> dict:
+    op = cmd["op"]
+    if op == "state":
+        return _state()
+    if op == "prefs_theme":
+        return _prefs_theme(int(cmd["index"]))
+    if op == "write_config":
+        return _write_config(cmd["addon"], cmd["conf"])
+    if op == "toggle_enabled":
+        mw.addonManager.toggleEnabled(cmd["addon"], enable=bool(cmd["enable"]))
+        return _state()
+    if op == "delete_addon":
+        mw.addonManager.deleteAddon(cmd["addon"])
+        return {"deleted": cmd["addon"]}
+    if op == "add_probe_selector":
+        return _add_probe_selector(cmd["feature"], cmd["context"], cmd["selector"])
+    if op == "controller_state":
+        return _controller_state()
+    return {"error": f"unknown op {op}"}
+
+
+def _poll() -> None:
+    if INBOX is None:
+        return
+    for f in sorted(INBOX.glob("cmd-*.json")):
+        try:
+            cmd = json.loads(f.read_text())
+            result = {"ok": True, "result": _handle(cmd)}
+        except Exception as exc:  # noqa: BLE001 - report to the harness, never crash Anki
+            result = {"ok": False, "error": repr(exc)}
+        f.rename(f.with_suffix(".done"))
+        (INBOX / f.name.replace("cmd-", "out-")).write_text(json.dumps(result))
+
+
+def _start() -> None:
+    global _timer
+    _timer = QTimer(mw)
+    _timer.timeout.connect(_poll)
+    _timer.start(250)
+
+
+if INBOX is not None:
+    gui_hooks.main_window_did_init.append(_start)
