@@ -65,9 +65,9 @@ def headless() -> dict:
                 out.append(
                     {
                         "deck": dc.name,
-                        "adapter": [dc.new, dc.learn, dc.review],
+                        "adapter": [dc.new, dc.learning, dc.review],
                         "native": native,
-                        "equal": [dc.new, dc.learn, dc.review] == native,
+                        "equal": [dc.new, dc.learning, dc.review] == native,
                     }
                 )
             st = adapters.studied_today(col)
