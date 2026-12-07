@@ -1,0 +1,87 @@
+/* Theme feature, overview only (Overview context): deck title, the three native counts as DS tiles
+   separated by 2px seams, lime primary Study action. Layout by CSS only; native markup, ids, labels,
+   counts and the autofocused #study button are unchanged.
+   ---- anki-selectors (26.09.5): center, h3, table, tr, td, b, .new-count, .learn-count, .review-count,
+        .bury-count, #study, .descfont ----
+   ---- important-budget: 4 (#study fill and colour over the generic button rule, hover) ---- */
+body > center {
+  display: block;
+  box-sizing: border-box;
+  max-width: calc(var(--amu-measure) + 2 * var(--amu-gutter));
+  margin: 0 auto;
+  padding: clamp(56px, 16vh, 180px) var(--amu-gutter) 32px;
+  text-align: start;
+}
+h3 {
+  margin: 0 0 28px;
+  font-size: var(--amu-fs-title);
+  line-height: 0.95;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  color: var(--amu-text);
+}
+body > center > table {
+  display: block;
+  width: 100%;
+  border: 0;
+  padding: 0;
+}
+body > center > table > tbody { display: block; width: 100%; }
+body > center > table > tbody > tr {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 28px;
+}
+body > center > table > tbody > tr > td { display: block; width: auto; padding: 0; text-align: start; }
+/* the three counts: one tile each */
+body > center > table table { display: block; border-spacing: 0; width: 100%; }
+body > center > table table > tbody {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--amu-seam);
+}
+body > center > table table tr {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 12px;
+  padding: var(--amu-tile-pad);
+  background: var(--amu-card);
+  border: 1px solid var(--amu-line-18);
+}
+body > center > table table td {
+  padding: 0;
+  font-family: var(--amu-font-mono);
+  font-size: var(--amu-label-size);
+  letter-spacing: var(--amu-label-tracking);
+  text-transform: uppercase;
+  color: var(--amu-text-light);
+}
+body > center > table table td b {
+  font-family: var(--amu-font-sans);
+  font-size: var(--amu-fs-figure);
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+/* primary action: lime fill (V5), on-accent text; focus ring offset outside the fill */
+#study {
+  min-height: 56px;
+  padding: 0 40px;
+  font-size: 12px;
+  font-weight: 500;
+  background: var(--amu-accent) !important;
+  color: var(--amu-on-accent) !important;
+  border-color: var(--amu-accent) !important;
+}
+#study:hover { background: var(--amu-accent-hover) !important; }
+.descfont {
+  max-width: 62ch;
+  margin-top: 28px;
+  padding: 0;
+  font-weight: var(--amu-body-weight);
+  line-height: 1.55;
+  color: var(--amu-text-muted);
+}

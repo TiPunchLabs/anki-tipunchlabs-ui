@@ -1,13 +1,24 @@
-/* TiPunch Labs tokens (design system tokens/colors.css, typography.css, spacing.css).
-   No Anki selector here: two RGB triplets carry the palette; Anki's night-mode class picks the theme. */
+/* TiPunch Labs tokens (design system tokens/colors.css, typography.css, spacing.css), adapted to a windowed app.
+   No Anki selector here: two RGB triplets carry the palette; Anki's live night-mode class picks the theme.
+   Every text pair built from these tokens is checked >= 4.5:1 by harness/contrast.py.
+   ---- anki-selectors (26.09.5): html.night-mode ----
+   ---- important-budget: 0 ---- */
 html:root {
+  /* palette, light = paper */
   --amu-ink: 17 17 17;
   --amu-ground: 244 242 237;
+  --amu-card: #f4f2ed;
   --amu-surface: #e9e6df;
   --amu-accent: #4f6f0a;
   --amu-accent-hover: #3b520a;
-  --amu-font-sans: "AMU Space Grotesk", "Space Grotesk", Helvetica, Arial, sans-serif;
-  --amu-font-mono: "AMU JetBrains Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --amu-on-accent: #f4f2ed;
+  /* Anki's new / learn / review hues, muted (H-COLORS) */
+  --amu-new: #2f56a6;
+  --amu-learn: #a13a2c;
+  --amu-review: #36693b;
+
+  /* derived: ink at alpha over ground */
+  --amu-bg: rgb(var(--amu-ground));
   --amu-text: rgb(var(--amu-ink));
   --amu-text-muted: rgb(var(--amu-ink) / 0.82);
   --amu-text-light: rgb(var(--amu-ink) / 0.62);
@@ -15,19 +26,53 @@ html:root {
   --amu-line-18: rgb(var(--amu-ink) / 0.18);
   --amu-line-30: rgb(var(--amu-ink) / 0.3);
   --amu-line-40: rgb(var(--amu-ink) / 0.4);
-  --amu-bg: rgb(var(--amu-ground));
-  --amu-label-size: 0.6875rem;
+  --amu-line-50: rgb(var(--amu-ink) / 0.5);
+  --amu-hover: rgb(var(--amu-ink) / 0.05);
+
+  /* type */
+  --amu-font-sans: "AMU Space Grotesk", "Space Grotesk", Helvetica, Arial, sans-serif;
+  --amu-font-mono: "AMU JetBrains Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --amu-fs-body: 14px;
+  --amu-label-size: 11px;
+  --amu-fs-title: 2.25rem;
+  --amu-fs-figure: 2rem;
   --amu-label-tracking: 0.24em;
   --amu-body-weight: 300;
+
+  /* space: literal DS steps; the page measure is decided per window size */
+  --amu-seam: 2px;
+  --amu-gutter: 28px;
+  --amu-measure: 960px;
+  --amu-row-pad: 10px;
+  --amu-tile-pad: 18px 20px 20px;
+
+  /* motion */
   --amu-ease: cubic-bezier(0.16, 1, 0.3, 1);
   --amu-fast: 0.3s;
 }
 html:root.night-mode {
   --amu-ink: 255 255 255;
   --amu-ground: 0 0 0;
+  --amu-card: #0a0a0a;
   --amu-surface: #0a0a0a;
   --amu-accent: #a8cf3e;
   --amu-accent-hover: #c4e26a;
+  --amu-on-accent: #000000;
+  --amu-new: #86a9e6;
+  --amu-learn: #e0897b;
+  --amu-review: #86c08f;
+}
+/* Wide windows (1920x1080 class): larger measure and type, same rhythm. */
+@media (min-width: 1600px) {
+  html:root {
+    --amu-fs-body: 15px;
+    --amu-fs-title: 3rem;
+    --amu-fs-figure: 2.5rem;
+    --amu-gutter: 44px;
+    --amu-measure: 1200px;
+    --amu-row-pad: 14px;
+    --amu-tile-pad: 26px 28px 28px;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   html:root { --amu-fast: 0.01ms; }

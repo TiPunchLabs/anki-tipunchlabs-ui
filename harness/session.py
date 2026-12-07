@@ -106,12 +106,18 @@ class Session:
         assert self.driver_dir is not None, "driver not installed in this session"
         self._cmd += 1
         name = f"cmd-{self._cmd:04d}.json"
-        (self.driver_dir / name).write_text(json.dumps({"op": op, **args}))
+        tmp = self.driver_dir / f".{name}.tmp"
+        tmp.write_text(json.dumps({"op": op, **args}))
+        tmp.rename(self.driver_dir / name)  # atomic: the driver never sees a half-written command
         out = self.driver_dir / name.replace("cmd-", "out-")
         end = time.time() + timeout
         while time.time() < end:
             if out.exists():
-                res = json.loads(out.read_text())
+                try:
+                    res = json.loads(out.read_text())
+                except ValueError:
+                    time.sleep(0.1)
+                    continue
                 self.log("driver", op=op, args=args, result=res)
                 if not res.get("ok"):
                     raise RuntimeError(f"driver op {op} failed: {res}")

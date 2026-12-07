@@ -62,6 +62,32 @@ def _controller_state() -> dict:
     return {"active": [f.name for f in ctl.active()], "probe_failed": sorted(ctl.probe_failed)}
 
 
+def _gl_state() -> dict:
+    """Test-only: the rendering path Anki chose (profile video driver, Qt Quick graphics API, GL vendor env)."""
+    out: dict = {}
+    try:
+        out["video_driver"] = str(mw.pm.video_driver())
+    except Exception as exc:  # noqa: BLE001 - informative only
+        out["video_driver"] = repr(exc)
+    try:
+        from PyQt6.QtQuick import QQuickWindow
+
+        out["qquick_graphics_api"] = str(QQuickWindow.graphicsApi())
+    except Exception as exc:  # noqa: BLE001 - informative only
+        out["qquick_graphics_api"] = repr(exc)
+    out["env"] = {
+        k: os.environ.get(k)
+        for k in (
+            "QT_QUICK_BACKEND",
+            "QTWEBENGINE_CHROMIUM_FLAGS",
+            "LIBGL_ALWAYS_SOFTWARE",
+            "__GLX_VENDOR_LIBRARY_NAME",
+            "ANKI_SOFTWAREOPENGL",
+        )
+    }
+    return out
+
+
 def _handle(cmd: dict) -> dict:
     op = cmd["op"]
     if op == "state":
@@ -80,6 +106,8 @@ def _handle(cmd: dict) -> dict:
         return _add_probe_selector(cmd["feature"], cmd["context"], cmd["selector"])
     if op == "controller_state":
         return _controller_state()
+    if op == "gl_state":
+        return _gl_state()
     return {"error": f"unknown op {op}"}
 
 
@@ -89,11 +117,17 @@ def _poll() -> None:
     for f in sorted(INBOX.glob("cmd-*.json")):
         try:
             cmd = json.loads(f.read_text())
+        except ValueError:
+            continue  # not fully written yet: next poll
+        try:
             result = {"ok": True, "result": _handle(cmd)}
         except Exception as exc:  # noqa: BLE001 - report to the harness, never crash Anki
             result = {"ok": False, "error": repr(exc)}
         f.rename(f.with_suffix(".done"))
-        (INBOX / f.name.replace("cmd-", "out-")).write_text(json.dumps(result))
+        out = INBOX / f.name.replace("cmd-", "out-")
+        tmp = INBOX / f".{out.name}.tmp"
+        tmp.write_text(json.dumps(result))
+        tmp.rename(out)
 
 
 def _start() -> None:

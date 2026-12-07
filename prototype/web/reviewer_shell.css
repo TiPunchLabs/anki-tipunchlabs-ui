@@ -1,0 +1,59 @@
+/* S3a prototype, reviewer shell (V7, wired in S3b). Loaded after addon/web/reviewer.css.
+   Card page: only the injected session strip (outside #qa) and a centred measure on #qa; no Anki variable
+   is re-pointed. The measure changes the #qa box: S3b must decide it against test_card_content_untouched.
+   Bottom bar: wide Show answer, four rating buttons with the native interval under the label, lime on the
+   default answer (#defease = Good); counters move to the session strip.
+   ---- anki-selectors (26.09.5): body.card, #qa, #outer, #innertable, #middle, #ansbut, .stattxt, .stat,
+        button[data-ease], #defease, .nobold, .new-count, .learn-count, .review-count, #middle td[align=center] ----
+   ---- important-budget: 7 (#ansbut and #defease fill, colour, border over reviewer.css; #defease hover) ---- */
+.amu-session {
+  display: flex;
+  justify-content: space-between;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 18px 0 14px;
+  border-bottom: 1px solid var(--amu-line-18);
+  font-family: var(--amu-font-mono);
+  font-size: 11px;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--amu-text-light);
+  text-align: start;
+}
+.amu-session__deck { color: var(--amu-text); }
+.amu-session__counts span { margin-left: 18px; letter-spacing: 0.08em; }
+.amu-session__counts .new-count { color: var(--amu-new); }
+.amu-session__counts .learn-count { color: var(--amu-learn); }
+.amu-session__counts .review-count { color: var(--amu-review); }
+body.card #qa { max-width: 760px; margin: 40px auto 0; }
+
+#outer { padding: 14px var(--amu-gutter) 16px; }
+#middle td[align="center"] { padding-top: 0; }
+#innertable .stat button { min-height: 44px; padding-top: 0; padding-bottom: 0; }
+#middle #ansbut {
+  min-width: 360px;
+  min-height: 52px;
+  background: var(--amu-bg) !important;
+  color: var(--amu-text) !important;
+  border-color: var(--amu-accent) !important;
+}
+#ansbut .stattxt { display: none; }
+#middle button[data-ease] {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 132px;
+  min-height: 60px;
+  margin: 0 1px;
+  padding: 10px 14px;
+}
+#middle button[data-ease] .nobold { position: static; transform: none; font-size: 11px; letter-spacing: 0.06em; text-transform: none; }
+#middle #defease {
+  background: var(--amu-accent) !important;
+  color: var(--amu-on-accent) !important;
+  border-color: var(--amu-accent) !important;
+}
+#middle #defease .nobold { color: var(--amu-on-accent); }
+#middle #defease:hover { background: var(--amu-accent-hover) !important; }

@@ -1,0 +1,71 @@
+/* Theme feature, top toolbar only (TopToolbar context): DS navbar look.
+   Full-width hairline bar, wordmark left, native links right in mono uppercase with nav tracking;
+   the link of the current main-window screen is marked in lime (html[data-amu-state], set by main.py
+   from mw.state at render time and on state_did_change). Links, ids, shortcuts and trays stay native.
+   ---- anki-selectors (26.09.5): .header, .left-tray, .right-tray, .toolbar, .hitem, #decks, body.fancy,
+        body.fancy:not(.flat) .hitem ----
+   ---- important-budget: 4 (body.fancy .toolbar background, shadow, radius, backdrop) ---- */
+.header {
+  display: flex;
+  align-items: stretch;
+  padding: 0 var(--amu-gutter);
+  border-bottom: 1px solid var(--amu-line-18);
+  background: var(--amu-bg);
+}
+.left-tray,
+.right-tray { align-self: center; }
+.left-tray::before {
+  content: "TiPunch \2215  Anki";
+  font-family: var(--amu-font-mono);
+  font-size: var(--amu-label-size);
+  font-weight: 500;
+  letter-spacing: var(--amu-label-tracking);
+  text-transform: uppercase;
+  color: var(--amu-accent);
+  white-space: nowrap;
+  padding-right: 24px;
+}
+.toolbar,
+body.fancy .toolbar {
+  margin-left: auto;
+  display: flex;
+  background: transparent !important;
+  backdrop-filter: none !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  border: 0;
+}
+.hitem,
+body.fancy .hitem,
+body.fancy:not(.flat) .hitem {
+  font-family: var(--amu-font-mono);
+  font-weight: 400;
+  font-size: var(--amu-label-size);
+  letter-spacing: var(--amu-label-tracking);
+  text-transform: uppercase;
+  display: inline-flex;
+  align-items: center;
+  color: var(--amu-text-muted);
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  margin-bottom: -1px;
+  padding: 17px 14px 16px;
+  transition: color var(--amu-fast) var(--amu-ease), border-color var(--amu-fast) var(--amu-ease);
+}
+body.fancy .hitem:first-child { padding-left: 14px; }
+body.fancy .hitem:last-child { padding-right: 0; }
+.hitem:hover,
+body.fancy .hitem:hover {
+  color: var(--amu-text);
+  border: 0;
+  border-bottom: 1px solid var(--amu-line-50);
+  text-decoration: none;
+}
+.hitem:focus-visible { outline: 1px solid var(--amu-accent); outline-offset: -4px; }
+html[data-amu-state="deckBrowser"] #decks,
+html[data-amu-state="overview"] #decks,
+html[data-amu-state="review"] #decks {
+  color: var(--amu-accent);
+  border-bottom: 1px solid var(--amu-accent);
+}
