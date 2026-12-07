@@ -1,0 +1,19 @@
+# Local mission artifacts (owner paths, clones, evidence): never committed
+docs/missions/
+# Disposable bases, downloads, tarballs, extracted Anki builds
+scratch/
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+# JS tooling
+node_modules/
+# Test outputs
+test-results/
+playwright-report/
+# Local env
+.env
+*.local
