@@ -1,5 +1,10 @@
-/* Theme feature: Anki's own variables re-pointed to TiPunch tokens, base typography on chrome pages.
-   ---- anki-selectors (26.09.5): :root vars, body.card (reviewer), .toolbar/.hitem, #study, #outer ---- */
+/* Theme feature, foundations for every themed context: Anki's own variables re-pointed to TiPunch tokens,
+   page ground and typography on chrome pages, DS buttons, bottom bars.
+   Toolbar and overview layouts live in toolbar.css and overview.css (injected into their own context only).
+   ---- anki-selectors (26.09.5): :root vars (--canvas*, --fg*, --border*, --button-*, --border-radius*, --state-*),
+        html.night-mode, body.card (reviewer page guard), body.fancy, button, #outer, #header (bottom bars) ----
+   ---- important-budget: 6 (native button rules: .fancy button shadow/radius, button:hover gradient, button color) ---- */
+
 /* Every page, card page included: background only. */
 html:root,
 html:root.night-mode {
@@ -27,67 +32,39 @@ html:root:not(:has(> body.card)) {
   --border-radius-medium: 0;
   --border-radius-large: 0;
 }
-/* Native count hues kept (Learning First), shades chosen for >= 4.5:1 on the TiPunch grounds. */
+/* Native count hues (new / learn / review), muted shades from the tokens. */
 html:root {
-  --state-new: #1d4ed8;
-  --state-learn: #b91c1c;
-  --state-review: #166534;
-  --fg-faint: #5c5c5c;
-}
-html:root.night-mode {
-  --state-new: #93c5fd;
-  --state-learn: #f87171;
-  --state-review: #4ade80;
-  --fg-faint: #9e9e9e;
+  --state-new: var(--amu-new);
+  --state-learn: var(--amu-learn);
+  --state-review: var(--amu-review);
+  --fg-faint: var(--amu-text-light);
 }
 body:not(.card) {
   background: var(--amu-bg);
   color: var(--amu-text);
   font-family: var(--amu-font-sans);
+  font-size: var(--amu-fs-body);
   font-weight: 400;
 }
-/* Top toolbar: mono uppercase labels, hairline, no pill, no glass, no shadow. */
-.toolbar,
-body.fancy .toolbar {
-  background: var(--amu-bg) !important;
-  backdrop-filter: none !important;
-  box-shadow: none !important;
-  border-radius: 0 !important;
-  border-bottom: 1px solid var(--amu-line-18);
-}
-.hitem {
-  font-family: var(--amu-font-mono);
-  font-weight: 400;
-  font-size: var(--amu-label-size);
-  letter-spacing: var(--amu-label-tracking);
-  text-transform: uppercase;
-  color: var(--amu-text);
-  padding: 10px 14px;
-  transition: color var(--amu-fast) var(--amu-ease);
-}
-.hitem:hover { color: var(--amu-accent); text-decoration: none; }
-/* Buttons on chrome pages (overview, bottom bars, deck browser bottom). */
+/* DS buttons on chrome pages: square, hairline, mono uppercase; hover = lime border; no shadow, no gradient. */
 body:not(.card) button {
   font-family: var(--amu-font-mono);
   font-size: var(--amu-label-size);
+  font-weight: 400;
   letter-spacing: 0.2em;
   text-transform: uppercase;
+  padding: 9px 18px;
   border-radius: 0 !important;
   box-shadow: none !important;
   background: var(--amu-bg) !important;
   color: var(--amu-text) !important;
-  border: 1px solid var(--amu-line-40) !important;
+  border: 1px solid var(--amu-line-50) !important;
+  transition: border-color var(--amu-fast) var(--amu-ease);
 }
 body:not(.card) button:hover { border-color: var(--amu-accent) !important; }
 body:not(.card) button:focus-visible,
 body:not(.card) button:focus { outline: 2px solid var(--amu-accent); outline-offset: 2px; }
-/* Overview */
-#study {
-  background: rgb(var(--amu-ink)) !important;
-  color: var(--amu-bg) !important;
-  border-color: rgb(var(--amu-ink)) !important;
-  padding: 14px 30px;
-}
-#study:hover { background: var(--amu-bg) !important; color: var(--amu-text) !important; }
-.descfont, .description { font-weight: var(--amu-body-weight); line-height: 1.55; }
-h3 { font-weight: 500; letter-spacing: 0.01em; text-transform: uppercase; }
+/* Bottom bars (deck browser, overview): hairline seam with the page, actions centred on the measure. */
+body:not(.card) #outer { border-top: 1px solid var(--amu-line-18); }
+body:not(.card) #header { padding: 12px var(--amu-gutter); }
+body:not(.card) #header button { margin: 0 4px; }

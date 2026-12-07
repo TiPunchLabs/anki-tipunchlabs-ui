@@ -1,6 +1,8 @@
 /* Reviewer feature: bottom bar (Show answer, answer buttons with native intervals) restyled by CSS only.
    Card content (#qa) is never targeted. Buttons keep data-ease, focusability and default focus.
-   ---- anki-selectors (26.09.5): #outer, #innertable, #middle, #ansbut, button[data-ease], .stattxt, .nobold ---- */
+   ---- anki-selectors (26.09.5): #outer, #innertable, #middle, #ansbut, button[data-ease], .stattxt, .nobold, .stat,
+        #defease ----
+   ---- important-budget: 12 (S2 bottom-bar buttons over native .fancy button rules; unchanged in S3a) ---- */
 #outer {
   border-top: 1px solid var(--amu-line-18) !important;
   background: var(--amu-bg);

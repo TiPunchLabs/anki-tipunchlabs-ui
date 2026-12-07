@@ -8,6 +8,7 @@ from typing import Any
 
 from aqt import gui_hooks, mw
 from aqt.deckbrowser import DeckBrowser, DeckBrowserContent
+from aqt.toolbar import TopToolbar
 from aqt.utils import tooltip
 from aqt.webview import WebContent
 
@@ -62,11 +63,13 @@ class Controller:
             gui_hooks.webview_will_set_content.append(self.on_set_content)
             gui_hooks.deck_browser_will_render_content.append(self.on_deck_browser_render)
             gui_hooks.webview_did_receive_js_message.append(self.on_js_message)
+            gui_hooks.state_did_change.append(self.on_state_change)
             self.registered = True
         elif not want and self.registered:
             gui_hooks.webview_will_set_content.remove(self.on_set_content)
             gui_hooks.deck_browser_will_render_content.remove(self.on_deck_browser_render)
             gui_hooks.webview_did_receive_js_message.remove(self.on_js_message)
+            gui_hooks.state_did_change.remove(self.on_state_change)
             self.registered = False
         self.log(f"active={[f.name for f in self.active()]} hooks_registered={self.registered}")
 
@@ -96,10 +99,12 @@ class Controller:
         for feature in active:
             if not isinstance(context, feature.contexts):
                 continue
-            for rel in feature.css:
+            for rel in feature.css_for(context):
                 url = f"/_addons/{self.package}/{rel}"
                 if url not in web_content.css:
                     web_content.css.append(url)
+            if feature.name == "theme" and isinstance(context, TopToolbar):
+                web_content.head += f"<script>{self._state_js(mw.state)}</script>"
             sels = feature.probes.get(type(context).__name__)
             if sels:
                 expected[feature.name] = list(sels)
@@ -108,6 +113,16 @@ class Controller:
             probe = f"/_addons/{self.package}/web/probe.js"
             if probe not in web_content.js:
                 web_content.js.append(probe)
+
+    @staticmethod
+    def _state_js(state: str) -> str:
+        """JS that records the main-window state on the toolbar page (toolbar.css marks the current link)."""
+        return f"document.documentElement.dataset.amuState = {json.dumps(str(state))};"
+
+    def on_state_change(self, new_state: str, _old_state: str) -> None:
+        """Keep the toolbar's current-screen marker in step with the main window (theme feature only)."""
+        if "theme" in {f.name for f in self.active()} and mw.toolbar and mw.toolbar.web:
+            mw.toolbar.web.eval(self._state_js(new_state))
 
     def on_deck_browser_render(self, _browser: DeckBrowser, content: DeckBrowserContent) -> None:
         """Append the 'today' block built from native figures (deck_screen feature only)."""

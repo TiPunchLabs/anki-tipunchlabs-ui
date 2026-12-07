@@ -1,12 +1,29 @@
-/* Deck screen feature: native deck list (table, rows, counts, gear, collapse) restyled by CSS only.
-   ---- anki-selectors (26.09.5): table, th, tr.deck, a.deck, .collapse, .gears, .count, #studiedToday ---- */
+/* Deck screen feature, foundations (S3a): native deck list restyled by CSS only on the page measure.
+   The table reads as a DS card (card ground, 1px hairline, no radius, no shadow); rows are hairline-ruled,
+   hover = ink wash, current deck = 2px lime marker; counts mono with the muted state hues; native collapse,
+   gear (shown on hover/current as natively), drag rows and #studiedToday kept.
+   The S2 "today" block (amu-today, rendered by main.py) is shown as DS tiles with 2px seams.
+   ---- anki-selectors (26.09.5): center, table, th, tr.deck, td.decktd, tr.top-level-drag-row, a.deck, .collapse, .gears, .opts, .count,
+        .current, .drag-hover, .new-count, .learn-count, .review-count, .zero-count,
+        #studiedToday, body.fancy ----
+   ---- important-budget: 6 (.fancy table glass, border, radius, shadow; row radius; row wash) ---- */
+body > center {
+  display: block;
+  box-sizing: border-box;
+  max-width: calc(var(--amu-measure) + 2 * var(--amu-gutter));
+  margin: 0 auto;
+  padding: 40px var(--amu-gutter) 32px;
+}
 body.fancy table,
 table {
-  background: transparent !important;
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  background: var(--amu-card) !important;
   border: 1px solid var(--amu-line-18) !important;
   border-radius: 0 !important;
   box-shadow: none !important;
-  padding: 0.5rem 0.75rem;
+  padding: 6px 0 10px;
 }
 th {
   font-family: var(--amu-font-mono);
@@ -16,54 +33,66 @@ th {
   text-transform: uppercase;
   color: var(--amu-text-light);
   border-bottom: 1px solid var(--amu-line-18);
-  padding: 8px 12px;
+  padding: 12px 20px;
+  text-align: start;
 }
+th.count { text-align: end; }
 tr.deck td,
 body.fancy tr.deck td {
   border-bottom: 1px solid var(--amu-line-08);
-  padding: 7px 12px;
+  padding: var(--amu-row-pad) 20px;
 }
+/* native drop target for top-level moves: kept, collapsed to a thin band */
+tr.top-level-drag-row td { padding: 0; height: 6px; font-size: 0; line-height: 0; }
 tr.deck td,
 .current td,
 tr:hover:not(.top-level-drag-row) td {
   border-radius: 0 !important;
 }
+tr.deck td:first-child { border-left: 2px solid transparent; }
 .current td,
 tr:hover:not(.top-level-drag-row) td {
-  background: var(--amu-line-08) !important;
+  background: var(--amu-hover) !important;
 }
-.current a.deck { color: var(--amu-accent); }
+tr.deck.current td:first-child { border-left-color: var(--amu-accent); }
 a.deck {
   font-family: var(--amu-font-sans);
+  font-size: 1.05em;
   font-weight: 400;
   color: var(--amu-text);
 }
-a.deck:hover { color: var(--amu-accent); text-decoration: none; }
+.current a.deck { font-weight: 500; }
+a.deck:hover { color: var(--amu-text); text-decoration: underline; text-decoration-color: var(--amu-accent);
+  text-underline-offset: 4px; }
 .collapse { color: var(--amu-text-light); font-family: var(--amu-font-mono); }
 .count,
-.count span {
+.count span,
+td[align="end"] span {
   font-family: var(--amu-font-mono);
   font-variant-numeric: tabular-nums;
 }
-.gears { opacity: 0.7; }
+.zero-count { color: var(--amu-text-light); }
+.gears { opacity: 0.8; }
 tr.drag-hover td { border-bottom: 1px solid var(--amu-accent); }
 #studiedToday {
+  margin-top: 4px;
   font-family: var(--amu-font-mono);
-  font-size: 0.8125rem;
-  color: var(--amu-text-muted);
+  font-size: 12px;
+  color: var(--amu-text-light);
+  text-align: start;
 }
+/* S2 today block, as seamed DS tiles on the measure */
 .amu-today {
-  display: flex;
-  justify-content: center;
-  gap: 2px;
-  margin: 1.5em auto 0;
-  max-width: 640px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--amu-seam);
+  margin: 24px 0 0;
 }
 .amu-today__item {
-  flex: 1;
+  background: var(--amu-card);
   border: 1px solid var(--amu-line-18);
-  padding: 12px 14px;
-  text-align: left;
+  padding: var(--amu-tile-pad);
+  text-align: start;
 }
 .amu-label {
   display: block;
@@ -72,8 +101,9 @@ tr.drag-hover td { border-bottom: 1px solid var(--amu-accent); }
   letter-spacing: var(--amu-label-tracking);
   text-transform: uppercase;
   color: var(--amu-text-light);
-  margin-bottom: 6px;
+  margin-bottom: 10px;
 }
-.amu-value { font-family: var(--amu-font-sans); font-size: 1.4rem; font-weight: 500; color: var(--amu-text); }
-.amu-unit { font-family: var(--amu-font-mono); font-size: var(--amu-label-size); margin-left: 6px;
+.amu-value { font-family: var(--amu-font-sans); font-size: var(--amu-fs-figure); font-weight: 500; line-height: 1;
+  color: var(--amu-text); font-variant-numeric: tabular-nums; }
+.amu-unit { font-family: var(--amu-font-mono); font-size: var(--amu-label-size); margin-left: 8px;
   color: var(--amu-text-light); text-transform: uppercase; letter-spacing: 0.2em; }

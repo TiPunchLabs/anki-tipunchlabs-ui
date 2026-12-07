@@ -11,13 +11,14 @@ TESTED_MIN = 260900
 TESTED_MAX = 261199  # 26.09.x tested; 26.11 betas are the watch item.
 
 REQUIRED_HOOKS: dict[str, tuple[str, ...]] = {
-    "theme": ("webview_will_set_content", "webview_did_receive_js_message"),
+    "theme": ("webview_will_set_content", "webview_did_receive_js_message", "state_did_change"),
     "deck_screen": (
         "webview_will_set_content",
         "deck_browser_will_render_content",
         "webview_did_receive_js_message",
+        "state_did_change",
     ),
-    "reviewer": ("webview_will_set_content", "webview_did_receive_js_message"),
+    "reviewer": ("webview_will_set_content", "webview_did_receive_js_message", "state_did_change"),
 }
 
 KNOWN_CONFLICTS = {"1063901297": "Modern Stats Dashboard"}
