@@ -1,4 +1,4 @@
-"""Harness driver add-on (test-only, never shipped). Used in scenarios 1, 6 and 8 only.
+"""Harness driver add-on (test-only, never shipped). Used in scenarios 1, 6 and 8 and the probe check only.
 
 Polls a command folder given by AMU_DRIVER_DIR and performs Qt-level actions through the same
 functions the native dialogs call: Preferences theme combo, ConfigEditor save (writeConfig + the
@@ -44,6 +44,24 @@ def _write_config(addon: str, conf: dict) -> dict:
     return {"written": True, "action_called": bool(act)}
 
 
+def _add_probe_selector(feature: str, context: str, selector: str) -> dict:
+    """Test-only: add a selector the page cannot have to one feature's probe (forced fallback)."""
+    import sys
+
+    feats = sys.modules["anki_modern_ui.features"]
+    f = next(x for x in feats.ALL if x.name == feature)
+    f.probes[context] = (*f.probes.get(context, ()), selector)
+    return {"feature": feature, "context": context, "probes": list(f.probes[context])}
+
+
+def _controller_state() -> dict:
+    """Test-only: the add-on controller's active features and probe failures."""
+    import sys
+
+    ctl = sys.modules["anki_modern_ui.main"].controller
+    return {"active": [f.name for f in ctl.active()], "probe_failed": sorted(ctl.probe_failed)}
+
+
 def _handle(cmd: dict) -> dict:
     op = cmd["op"]
     if op == "state":
@@ -58,6 +76,10 @@ def _handle(cmd: dict) -> dict:
     if op == "delete_addon":
         mw.addonManager.deleteAddon(cmd["addon"])
         return {"deleted": cmd["addon"]}
+    if op == "add_probe_selector":
+        return _add_probe_selector(cmd["feature"], cmd["context"], cmd["selector"])
+    if op == "controller_state":
+        return _controller_state()
     return {"error": f"unknown op {op}"}
 
 

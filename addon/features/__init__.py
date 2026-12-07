@@ -48,7 +48,7 @@ THEME = Feature(
     ),
     css=(*BASE_CSS, "web/theme.css"),
     probes={
-        "TopToolbar": ("#header", ".toolbar", "#decks", "#browse"),
+        "TopToolbar": (".header", ".toolbar", "#decks", "#browse"),
         "DeckBrowser": ("#studiedToday",),
         "Overview": ("#study",),
         "Reviewer": ("#qa", "#_flag", "#_mark"),
