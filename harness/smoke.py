@@ -22,9 +22,7 @@ def main(run: str) -> int:
     pages = cdp.wait_for_devtools(9372, timeout=90)
     time.sleep(6)
     roles = cdp.pages_by_role(9372)
-    (out / "devtools-pages.json").write_text(
-        json.dumps({k: v.get("url") for k, v in roles.items()}, indent=2)
-    )
+    (out / "devtools-pages.json").write_text(json.dumps({k: v.get("url") for k, v in roles.items()}, indent=2))
     screenshot(out / "01-start.png")
     x = X72()
     x.move(960, 400)

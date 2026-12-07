@@ -22,6 +22,19 @@ html:root.night-mode {
   --border-radius-medium: 0;
   --border-radius-large: 0;
 }
+/* Native count hues kept (Learning First), shades chosen for >= 4.5:1 on the TiPunch grounds. */
+html:root {
+  --state-new: #1d4ed8;
+  --state-learn: #b91c1c;
+  --state-review: #166534;
+  --fg-faint: #5c5c5c;
+}
+html:root.night-mode {
+  --state-new: #93c5fd;
+  --state-learn: #f87171;
+  --state-review: #4ade80;
+  --fg-faint: #9e9e9e;
+}
 body:not(.card) {
   background: var(--amu-bg);
   color: var(--amu-text);

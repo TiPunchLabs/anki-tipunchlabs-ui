@@ -36,6 +36,7 @@ def focus_report(s: Session) -> dict[str, Any]:
     """Which page has DOM focus and which element is active in each (reviewer and bottom bar)."""
     js = "({focus: document.hasFocus(), active: document.activeElement ? (document.activeElement.dataset.ease"
     js += " || document.activeElement.id || document.activeElement.tagName) : null})"
+    # data-ease values are '1'..'4'; ids/tags are never purely numeric, so a digit means an answer button.
     return {"reviewer": s.eval("reviewer", js), "bottom": s.eval("bottom", js)}
 
 

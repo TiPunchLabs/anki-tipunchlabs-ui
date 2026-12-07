@@ -28,9 +28,7 @@ class PreflightError(RuntimeError):
 
 def git_state() -> dict[str, str | bool]:
     """Return HEAD sha and dirty flag of the repository, stamped into every run log."""
-    head = subprocess.run(
-        ["git", "-C", str(PROJECT), "rev-parse", "HEAD"], capture_output=True, text=True
-    ).stdout.strip()
+    head = subprocess.run(["git", "-C", str(PROJECT), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
     dirty = bool(
         subprocess.run(
             ["git", "-C", str(PROJECT), "status", "--porcelain", "--", "addon", "harness", "tests"],
@@ -50,7 +48,7 @@ def xvfb_running() -> int | None:
         cmdline = Path(f"/proc/{pid}/cmdline").read_bytes().split(b"\0")
     except FileNotFoundError:
         return None
-    if cmdline and cmdline[0].endswith(b"Xvfb") and DISPLAY.encode() in cmdline:
+    if any(c.endswith(b"Xvfb") for c in cmdline) and DISPLAY.encode() in cmdline:
         return pid
     return None
 
@@ -64,7 +62,21 @@ def start_xvfb() -> int:
         raise RuntimeError("display :72 is in use by a process this harness did not start")
     XVFB_PIDFILE.parent.mkdir(parents=True, exist_ok=True)
     proc = subprocess.Popen(
-        ["Xvfb", DISPLAY, "-screen", "0", XVFB_SCREEN, "-nolisten", "tcp", "-noreset"],
+        [
+            "nice",
+            "-n",
+            "19",
+            "timeout",
+            "21600",
+            "Xvfb",
+            DISPLAY,
+            "-screen",
+            "0",
+            XVFB_SCREEN,
+            "-nolisten",
+            "tcp",
+            "-noreset",
+        ],
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
         start_new_session=True,

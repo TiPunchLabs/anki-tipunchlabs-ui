@@ -126,17 +126,10 @@ def png_bytes(width: int, height: int, seed: int) -> bytes:
     raw = b"".join(rows)
 
     def chunk(tag: bytes, data: bytes) -> bytes:
-        return (
-            struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF)
-        )
+        return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF)
 
     ihdr = struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)
-    return (
-        b"\x89PNG\r\n\x1a\n"
-        + chunk(b"IHDR", ihdr)
-        + chunk(b"IDAT", zlib.compress(raw, 9))
-        + chunk(b"IEND", b"")
-    )
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b"")
 
 
 def phrase(rng: random.Random, n: int) -> str:
@@ -236,8 +229,7 @@ def build(out: Path, seed: int = SEED) -> dict:
                 note["Extra"] = phrase(rng, 8)
                 if i % 3 == 0:
                     note["Table"] = "<tr><th>Clé</th><th>Valeur</th></tr>" + "".join(
-                        f"<tr><td>{rng.choice(WORDS)}</td><td>{rng.randrange(100)}</td></tr>"
-                        for _ in range(3)
+                        f"<tr><td>{rng.choice(WORDS)}</td><td>{rng.randrange(100)}</td></tr>" for _ in range(3)
                     )
                 note["Mnemonic"] = phrase(rng, 5)
                 if i % 2 == 0:
@@ -365,8 +357,4 @@ def shape_history(col: Collection, rng: random.Random, archive_did: int) -> dict
 
 if __name__ == "__main__":
     target = Path(sys.argv[1])
-    print(
-        json.dumps(
-            build(target, int(sys.argv[2]) if len(sys.argv) > 2 else SEED), indent=2, ensure_ascii=False
-        )
-    )
+    print(json.dumps(build(target, int(sys.argv[2]) if len(sys.argv) > 2 else SEED), indent=2, ensure_ascii=False))

@@ -7,9 +7,7 @@ from pathlib import Path
 
 import pytest
 
-os.environ.setdefault(
-    "PLAYWRIGHT_BROWSERS_PATH", str(Path(__file__).resolve().parents[1] / "scratch" / "ms-playwright")
-)
+os.environ.setdefault("PLAYWRIGHT_BROWSERS_PATH", str(Path(__file__).resolve().parents[1] / "scratch" / "ms-playwright"))
 
 
 @pytest.fixture(scope="session")

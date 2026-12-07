@@ -48,6 +48,7 @@ class Session:
         self._cmd = 0
         self.key = basemod.new_key(run)
         self.version = version
+        self.theme = theme
         self.port = devtools_port
         self.size = size
         self.proc: launch.AnkiProcess | None = None
@@ -79,6 +80,7 @@ class Session:
     def quit(self, timeout: float = 90) -> int:
         """Quit through Ctrl+Q on the main window; fall back to SIGTERM by recorded PID."""
         assert self.proc is not None
+        self.log("before-quit")
         self.pointer_home()
         self.x.key("ctrl+q")
         code = self.proc.wait(timeout)
@@ -108,6 +110,8 @@ class Session:
             if out.exists():
                 res = json.loads(out.read_text())
                 self.log("driver", op=op, args=args, result=res)
+                if not res.get("ok"):
+                    raise RuntimeError(f"driver op {op} failed: {res}")
                 return res
             time.sleep(0.2)
         raise TimeoutError(f"driver op {op} timed out")
@@ -225,8 +229,16 @@ class Session:
         screenshot(p)
         return p
 
+    def window_titles(self) -> list[str]:
+        """Titles of all viewable top-level windows on :72 (error dialogs would appear here)."""
+        return sorted(str(w.get_wm_name()) for w in self._top_windows())
+
     def log(self, event: str, **data: Any) -> None:
-        """Append a step record to the run's step log."""
+        """Append a step record to the run's step log, with the viewable window titles."""
+        try:
+            data.setdefault("windows", self.window_titles())
+        except Exception:  # noqa: BLE001 - windows can vanish while listing
+            data.setdefault("windows", "unavailable")
         rec = {"t": time.strftime("%H:%M:%S"), "event": event, **data}
         self.steps.append(rec)
         with (self.out / "steps.jsonl").open("a") as fh:

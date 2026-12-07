@@ -51,9 +51,7 @@ def copy_collection(profile_dir: Path, dest: Path) -> dict[str, str]:
 def normalize(db_path: Path) -> dict[str, Any]:
     """Export the logical state of a collection copy into a JSON-able dict."""
     con = sqlite3.connect(str(db_path))
-    con.create_collation(
-        "unicase", lambda x, y: (x.casefold() > y.casefold()) - (x.casefold() < y.casefold())
-    )
+    con.create_collation("unicase", lambda x, y: (x.casefold() > y.casefold()) - (x.casefold() < y.casefold()))
     con.row_factory = sqlite3.Row
     q = con.execute
     state: dict[str, Any] = {}
@@ -70,9 +68,7 @@ def normalize(db_path: Path) -> dict[str, Any]:
     state["cards"] = cards
     revlog: dict[str, list[list[int]]] = {}
     for r in q("select cid, ease, type, ivl, lastIvl, factor from revlog order by id"):
-        revlog.setdefault(str(r["cid"]), []).append(
-            [r["ease"], r["type"], r["ivl"], r["lastIvl"], r["factor"]]
-        )
+        revlog.setdefault(str(r["cid"]), []).append([r["ease"], r["type"], r["ivl"], r["lastIvl"], r["factor"]])
     state["revlog"] = revlog
     state["_revlog_tail_informative"] = [
         [r[0], r[1], r[2]] for r in q("select id, cid, ease from revlog order by id desc limit 40")
@@ -118,8 +114,7 @@ def normalize(db_path: Path) -> dict[str, Any]:
         for r in q("select ntid, ord, name, config from templates order by ntid, ord")
     ]
     state["tags"] = [
-        dict(r) | {"config": (r["config"] or b"").hex()}
-        for r in q("select tag, collapsed, config from tags order by tag")
+        dict(r) | {"config": (r["config"] or b"").hex()} for r in q("select tag, collapsed, config from tags order by tag")
     ]
     state["graves"] = [dict(r) for r in q("select oid, type from graves order by oid, type")]
     config = {}
@@ -210,9 +205,7 @@ def net_effect(before: dict[str, Any], after: dict[str, Any]) -> dict[str, Any]:
     changed_decks = [d["name"] for d in a["decks"] if bd.get(d["id"]) != d]
     flag_changes = {c["id"]: c["flags"] for c in a["cards"] if bc.get(c["id"], {}).get("flags") != c["flags"]}
     tag_changes = {
-        n["id"]: (bn[n["id"]]["tags"], n["tags"])
-        for n in a["notes"]
-        if n["id"] in bn and bn[n["id"]]["tags"] != n["tags"]
+        n["id"]: (bn[n["id"]]["tags"], n["tags"]) for n in a["notes"] if n["id"] in bn and bn[n["id"]]["tags"] != n["tags"]
     }
     return {
         "revlog_rows_delta": a["row_counts"]["revlog"] - b["row_counts"]["revlog"],

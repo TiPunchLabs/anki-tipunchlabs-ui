@@ -107,9 +107,7 @@ def test_rejects_dotdot_traversal(layout: dict[str, Path]) -> None:
 def test_rejects_unknown_binary(layout: dict[str, Path], tmp_path: Path) -> None:
     other = tmp_path / "other-bin"
     other.write_text("")
-    checks, cmd = run_preflight(
-        _ok_env(layout), layout["bases"], layout["home"], other, {"x": layout["binary"]}
-    )
+    checks, cmd = run_preflight(_ok_env(layout), layout["bases"], layout["home"], other, {"x": layout["binary"]})
     assert cmd is None
     assert any(c.name == "binary" and not c.ok for c in checks)
 
@@ -120,9 +118,7 @@ def test_command_has_no_user_arguments(layout: dict[str, Path]) -> None:
     assert "-p" not in cmd
 
 
-def test_launcher_writes_log_and_refuses_without_exec(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
+def test_launcher_writes_log_and_refuses_without_exec(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     """The real launcher logs every rule and raises before any process is created."""
     import subprocess
 

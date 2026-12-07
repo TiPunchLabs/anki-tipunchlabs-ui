@@ -62,8 +62,6 @@ def test_studied_today_follows_a_native_answer(fixture_dir: Path, tmp_path: Path
         col.sched.answerCard(card, 3)
         after = adapters.studied_today(col)
         assert after.cards == before.cards + 1
-        assert col.studied_today() == col._backend.studied_today_message(
-            cards=after.cards, seconds=after.seconds
-        )
+        assert col.studied_today() == col._backend.studied_today_message(cards=after.cards, seconds=after.seconds)
     finally:
         col.close()

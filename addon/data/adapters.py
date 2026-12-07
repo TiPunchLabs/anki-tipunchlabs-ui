@@ -39,9 +39,7 @@ def deck_counts(col: Any) -> list[DeckCounts]:
     def walk(node: Any, prefix: str) -> None:
         for child in node.children:
             name = f"{prefix}::{child.name}" if prefix else child.name
-            out.append(
-                DeckCounts(child.deck_id, name, child.new_count, child.learn_count, child.review_count)
-            )
+            out.append(DeckCounts(child.deck_id, name, child.new_count, child.learn_count, child.review_count))
             walk(child, name)
 
     walk(col.sched.deck_due_tree(), "")
