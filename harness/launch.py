@@ -17,6 +17,7 @@ from pathlib import Path
 
 from harness.paths import ANKI_BINARIES, BASES_ROOT, DISPLAY, HOME, PROJECT, RUNS_EVIDENCE, XVFB_SCREEN
 from harness.preflight import run_preflight
+from harness.software_gl import SOFTWARE_ENV
 
 XVFB_PIDFILE = PROJECT / "scratch" / "xvfb-72.pid"
 ENV_PASSTHROUGH = ("HOME", "USER", "LOGNAME", "PATH", "LANG", "SHELL")
@@ -98,7 +99,7 @@ def stop_xvfb() -> None:
 
 
 def build_env(base: str, key: str, xdg_root: Path, devtools_port: int | None) -> dict[str, str]:
-    """Whitelisted environment for the disposable instance (nothing inherited beyond basics)."""
+    """Whitelisted environment for the disposable instance: basics only, plus the shared software-GL pins."""
     env = {k: os.environ[k] for k in ENV_PASSTHROUGH if k in os.environ}
     env.update(
         {
@@ -111,6 +112,7 @@ def build_env(base: str, key: str, xdg_root: Path, devtools_port: int | None) ->
             "PYTHONDONTWRITEBYTECODE": "1",
             "PYTHONUNBUFFERED": "1",
             "LANG": "C.UTF-8",
+            **SOFTWARE_ENV,
         }
     )
     if devtools_port:

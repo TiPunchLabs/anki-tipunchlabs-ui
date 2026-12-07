@@ -62,6 +62,28 @@ def _controller_state() -> dict:
     return {"active": [f.name for f in ctl.active()], "probe_failed": sorted(ctl.probe_failed)}
 
 
+def _gl_state() -> dict:
+    """Test-only: the rendering path Anki chose (profile video driver, Qt Quick graphics API, GL vendor env)."""
+    out: dict = {"video_driver": str(mw.pm.video_driver()) if mw.pm else None}
+    try:
+        from PyQt6.QtQuick import QQuickWindow
+
+        out["qquick_graphics_api"] = str(QQuickWindow.graphicsApi())
+    except Exception as exc:  # noqa: BLE001 - informative only
+        out["qquick_graphics_api"] = repr(exc)
+    out["env"] = {
+        k: os.environ.get(k)
+        for k in (
+            "QT_QUICK_BACKEND",
+            "QTWEBENGINE_CHROMIUM_FLAGS",
+            "LIBGL_ALWAYS_SOFTWARE",
+            "__GLX_VENDOR_LIBRARY_NAME",
+            "ANKI_SOFTWAREOPENGL",
+        )
+    }
+    return out
+
+
 def _handle(cmd: dict) -> dict:
     op = cmd["op"]
     if op == "state":
@@ -80,6 +102,8 @@ def _handle(cmd: dict) -> dict:
         return _add_probe_selector(cmd["feature"], cmd["context"], cmd["selector"])
     if op == "controller_state":
         return _controller_state()
+    if op == "gl_state":
+        return _gl_state()
     return {"error": f"unknown op {op}"}
 
 
