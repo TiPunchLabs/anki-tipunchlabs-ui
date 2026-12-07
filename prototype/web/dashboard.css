@@ -1,0 +1,156 @@
+/* S3a prototype, deck screen blocks (wired in S3c): header (V2), tiles (V3), card title (V4), primary action (V5).
+   Loaded after addon/web/deck_screen.css. Reorders the deck browser <center> with flex `order` so the blocks
+   appended to content.stats show above the native table; #studiedToday stays in the DOM (probe anchor),
+   visually hidden because the "studied today" tile carries the same native figure.
+   ---- anki-selectors (26.09.5): body > center, table, br, body.fancy, #studiedToday ----
+   ---- important-budget: 4 (.amu-primary fill and colour over the generic button rule, hover) ---- */
+body > center { display: flex; flex-direction: column; }
+body > center > br { display: none; }
+.amu-head { order: -3; }
+.amu-tiles { order: -2; }
+body > center > table { order: -1; }
+.amu-optional { order: 1; }
+#studiedToday {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.amu-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 28px;
+  margin: 0 0 28px;
+  text-align: start;
+}
+.amu-head__title {
+  margin: 0;
+  font-size: var(--amu-fs-title);
+  line-height: 0.95;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  color: var(--amu-text);
+}
+.amu-head__sub {
+  margin: 12px 0 0;
+  font-family: var(--amu-font-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  color: var(--amu-text-light);
+}
+body:not(.card) .amu-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 48px;
+  padding: 0 28px;
+  font-weight: 500;
+  background: var(--amu-accent) !important;
+  color: var(--amu-on-accent) !important;
+  border-color: var(--amu-accent) !important;
+}
+body:not(.card) .amu-primary:hover { background: var(--amu-accent-hover) !important; }
+.amu-primary__deck { text-transform: none; letter-spacing: 0.04em; opacity: 0.9; }
+
+.amu-tiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--amu-seam);
+  margin: 0 0 28px;
+}
+.amu-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: var(--amu-tile-pad);
+  background: var(--amu-card);
+  border: 1px solid var(--amu-line-18);
+  text-align: start;
+}
+.amu-tile__label {
+  font-family: var(--amu-font-mono);
+  font-size: var(--amu-label-size);
+  letter-spacing: var(--amu-label-tracking);
+  text-transform: uppercase;
+  color: var(--amu-text-light);
+}
+.amu-tile--review .amu-tile__label::before,
+.amu-tile--new .amu-tile__label::before,
+.amu-tile--learn .amu-tile__label::before {
+  content: "\25A0";
+  margin-right: 10px;
+  letter-spacing: 0;
+}
+.amu-tile--review .amu-tile__label::before { color: var(--amu-review); }
+.amu-tile--new .amu-tile__label::before { color: var(--amu-new); }
+.amu-tile--learn .amu-tile__label::before { color: var(--amu-learn); }
+.amu-tile__figure {
+  font-size: var(--amu-fs-figure);
+  font-weight: 500;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--amu-text);
+}
+.amu-tile__unit {
+  margin-left: 10px;
+  font-family: var(--amu-font-mono);
+  font-size: var(--amu-label-size);
+  font-weight: 400;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--amu-text-light);
+}
+
+.amu-card-title {
+  caption-side: top;
+  padding: 18px 20px 6px;
+  text-align: start;
+  font-family: var(--amu-font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: var(--amu-label-tracking);
+  text-transform: uppercase;
+  color: var(--amu-text);
+  background: var(--amu-card);
+  border: 1px solid var(--amu-line-18);
+  border-bottom: 0;
+}
+/* the caption carries the card's top edge, so the table's own top edge goes */
+body.fancy table:has(> .amu-card-title) { border-top: 0; padding-top: 0; }
+
+/* Optional block (pending D-S3-SCOPE-PULL): separated by space and a flag line, never wired. */
+.amu-optional { margin-top: 44px; text-align: start; }
+.amu-optional__flag {
+  margin: 0 0 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--amu-line-30);
+  font-family: var(--amu-font-mono);
+  font-size: var(--amu-label-size);
+  letter-spacing: var(--amu-label-tracking);
+  text-transform: uppercase;
+  color: var(--amu-text-light);
+}
+.amu-optional__grid { display: grid; grid-template-columns: 2fr 1fr 1fr 2fr; gap: var(--amu-seam); }
+.amu-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: var(--amu-seam); }
+.amu-week__day {
+  height: 34px;
+  background: rgb(var(--amu-ink) / calc(0.08 + var(--amu-level) * 0.5));
+}
+.amu-week__day i { display: none; }
+.amu-mature { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.amu-mature li {
+  display: grid;
+  grid-template-columns: 7em 1fr 3.5em;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--amu-font-mono);
+  font-size: 12px;
+  color: var(--amu-text-muted);
+}
+.amu-mature b { font-weight: 400; text-align: end; color: var(--amu-text); }
+.amu-mature__bar { position: relative; height: 1px; background: var(--amu-line-30); }
+.amu-mature__bar::after { content: ""; position: absolute; inset: -1px auto -1px 0; width: var(--amu-pct); background: var(--amu-text); }
