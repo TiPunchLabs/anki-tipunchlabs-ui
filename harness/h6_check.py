@@ -34,7 +34,8 @@ def live(run: str) -> dict:
         rows = s.eval("deckbrowser", DECK_ROWS_JS)
         today = s.eval("deckbrowser", TODAY_JS)
         s.quit()
-    m = re.search(r"Studied (\d+) cards? in ([\d.]+) (minutes|seconds|hours)", today["native"] or "")
+    plain = re.sub(r"[\u2068\u2069]", "", today["native"] or "")  # Fluent bidi isolation marks
+    m = re.search(r"Studied (\d+) cards? in ([\d.]+) (minutes|seconds|hours)", plain)
     amu = today["amu"]
     sums = [sum(r["counts"][i] for r in rows) for i in range(3)]
     return {
