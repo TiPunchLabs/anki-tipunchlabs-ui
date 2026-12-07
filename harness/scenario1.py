@@ -43,7 +43,7 @@ PAGE_PROBE_JS = """(() => {
 
 DECK_ROWS_JS = """(() => [...document.querySelectorAll('tr.deck')].map(tr => ({
   did: Number(tr.id), name: tr.querySelector('a.deck').textContent.trim(),
-  counts: [...tr.querySelectorAll('td.count')].map(td => Number((td.innerText || '0').trim() || 0)),
+  counts: [...tr.querySelectorAll('td[align=end]')].map(td => Number((td.innerText || '0').trim() || 0)),
   collapsed: (tr.querySelector('.collapse') || {}).textContent || '' })))()"""
 
 
