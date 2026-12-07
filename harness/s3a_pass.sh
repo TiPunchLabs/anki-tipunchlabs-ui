@@ -10,6 +10,8 @@ LOG="$EV/$P-pass.log"
 echo "$(date -u +%FT%TZ) start head=$(git rev-parse HEAD) dirty=$(git status --porcelain -- addon harness tests prototype | wc -l)" >> "$LOG"
 echo "$(date -u +%FT%TZ) xid-before=$(journalctl -k -b | grep -c 'NVRM: Xid')" >> "$LOG"
 [ -f scratch/fixtures/F/collection.anki2 ] || uv run python -m harness.fixture scratch/fixtures/F >> "$LOG" 2>&1
+[ -f scratch/fixtures/F/snapshot-fixture.json ] || uv run python -m harness.snapshot take scratch/fixtures/F \
+  scratch/fixtures/F/snapshot-fixture.json >> "$LOG" 2>&1
 r() { local name="$1"; shift; local t0=$(date +%s)
   if timeout 1500 nice -n 19 uv run python -m "$@" > "$EV/$P-$name.out" 2>&1; then st=OK; else st="FAIL($?)"; fi
   echo "$(date -u +%FT%TZ) $name $st $(( $(date +%s) - t0 ))s" >> "$LOG"; }

@@ -127,8 +127,15 @@ def test_each_screen_has_exactly_one_owner() -> None:
 
 
 def test_context_stylesheets_exist() -> None:
-    kw = _features()["theme"]["context_css"]
-    assert isinstance(kw, ast.Dict)
-    for value in kw.values:
-        for rel in ast.literal_eval(value):
-            assert (ROOT / "addon" / rel).is_file(), rel
+    for name in ("theme", "deck_screen"):
+        kw = _features()[name]["context_css"]
+        assert isinstance(kw, ast.Dict)
+        for value in kw.values:
+            for rel in ast.literal_eval(value):
+                assert (ROOT / "addon" / rel).is_file(), rel
+
+
+def test_deck_screen_carries_its_own_foundations() -> None:
+    kw = _features()["deck_screen"]
+    assert any(isinstance(e, ast.Constant) and e.value == "web/theme.css" for e in kw["css"].elts)
+    assert {e.id for e in kw["contexts"].elts} == {"DeckBrowser", "DeckBrowserBottomBar"}

@@ -3,7 +3,8 @@
 Screen features own their screens: when one is off (switch, gate or failed probe), nothing of the
 add-on is injected into the contexts it owns, so its kill switch returns that screen to native even
 while the global theme stays on. The theme owns the toolbar, the overview and its bottom bar; it also
-lays its foundations (tokens, buttons, bottom bars) under the screens of the other features.
+lays its foundations (tokens, buttons, bottom bars) under the screens of the other features. The deck
+screen carries those foundations itself, so it looks the same whatever the theme switch says.
 
 Only documented hooks are used. A feature is active when the capability gate allows it, its config
 switch is on and its DOM probe has not reported a missing selector during this session.
@@ -67,8 +68,9 @@ THEME = Feature(
 
 DECK_SCREEN = Feature(
     name="deck_screen",
-    contexts=(DeckBrowser,),
-    css=(*BASE_CSS, "web/deck_screen.css"),
+    contexts=(DeckBrowser, DeckBrowserBottomBar),
+    css=(*BASE_CSS, "web/theme.css"),
+    context_css={DeckBrowser: ("web/deck_screen.css",)},
     probes={"DeckBrowser": ("tr.deck", "a.deck", ".gears", "#studiedToday")},
     owns=(DeckBrowser, DeckBrowserBottomBar),
 )
