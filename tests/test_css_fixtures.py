@@ -9,6 +9,7 @@ run at both V2 window sizes, 1280x800 and 1920x1080.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -79,9 +80,51 @@ CONTRAST_JS = """() => {
 QA_STYLES_JS = """() => [...document.querySelectorAll('#qa, #qa *')].map(e => { const s = getComputedStyle(e);
   const r = e.getBoundingClientRect();
   return [e.tagName, s.display, s.fontFamily, s.fontSize, s.lineHeight, s.fontWeight, s.visibility,
-          s.borderRadius, s.borderStyle, s.borderWidth, s.boxShadow, s.backgroundImage,
+          s.borderRadius, s.borderStyle, s.borderWidth, s.boxShadow, s.backgroundImage, s.color, s.backgroundColor,
+          s.borderTopColor,
           e.tagName === 'BUTTON' ? s.backgroundColor + '/' + s.color : '',
           Math.round(r.width), Math.round(r.height)].join('|'); })"""
+
+
+# Template content that consumes Anki's native variables, as real note types do (S3a review 1, F1).
+VAR_TEMPLATE = (
+    '<div id="amu-var-probe" style="color: var(--fg-faint); background: var(--canvas); border: 1px solid var(--border)">'
+    '<span style="color: var(--state-new); background: var(--canvas-elevated)">n</span>'
+    '<span style="color: var(--state-learn); background: var(--canvas-inset)">l</span>'
+    '<span style="color: var(--state-review); border-radius: var(--border-radius)">r</span>'
+    '<a style="color: var(--fg-link)">a</a><i style="color: var(--fg-subtle); background: var(--button-bg)">s</i>'
+    '<b style="color: var(--fg); background: var(--canvas-glass)">f</b></div>'
+)
+NATIVE_VARS = (
+    "--canvas",
+    "--canvas-elevated",
+    "--canvas-inset",
+    "--canvas-glass",
+    "--canvas-overlay",
+    "--fg",
+    "--fg-subtle",
+    "--fg-faint",
+    "--fg-link",
+    "--border",
+    "--border-subtle",
+    "--border-strong",
+    "--border-focus",
+    "--button-bg",
+    "--button-gradient-start",
+    "--button-gradient-end",
+    "--button-hover-border",
+    "--border-radius",
+    "--border-radius-medium",
+    "--border-radius-large",
+    "--state-new",
+    "--state-learn",
+    "--state-review",
+)
+CARD_PAGE_JS = """(vars) => { const out = {}; const qa = document.getElementById('qa');
+  for (const [name, el] of [['root', document.documentElement], ['body', document.body], ['qa', qa]]) {
+    const s = getComputedStyle(el); out[name] = vars.map(v => v + '=' + s.getPropertyValue(v).trim());
+    out[name + ':colors'] = [s.color, s.backgroundColor]; }
+  return out; }"""
 
 
 def _kind(case: str) -> str:
@@ -101,13 +144,15 @@ def browser() -> Iterator[Browser]:
         b.close()
 
 
-def _load(browser: Browser, case: str, tmp_path: Path, with_css: bool, size: str = "1280") -> Page:
+def _load(browser: Browser, case: str, tmp_path: Path, with_css: bool, size: str = "1280", template: str = "") -> Page:
     kind = _kind(case)
     html = (PAGES / f"{case}.html").read_text()
+    if template:
+        html = re.sub(r'(<div id="qa"[^>]*>)', lambda m: m.group(1) + template, html, count=1)
     if with_css:
         links = "".join(f'<link rel="stylesheet" href="{(WEB / n).as_uri()}">' for n in FEATURE_CSS[kind])
         html = html.replace("</head>", links + "</head>", 1)
-    f = tmp_path / f"{case}-{'amu' if with_css else 'native'}.html"
+    f = tmp_path / f"{case}-{'amu' if with_css else 'native'}{'-tpl' if template else ''}.html"
     f.write_text(html)
     width, height = SIZES[size]
     page = browser.new_page(viewport={"width": width, "height": height if "bottom" not in kind else 120})
@@ -188,3 +233,20 @@ def test_six_note_types_captured_per_theme_and_side() -> None:
         for side in ("question", "answer"):
             for slug in ("basic", "basicrev", "typein", "cloze", "io", "heavy"):
                 assert (PAGES / f"{theme}-reviewer-{side}-{slug}.html").is_file(), (theme, side, slug)
+
+
+@pytest.mark.parametrize("size", SIZES)
+@pytest.mark.parametrize("case", [c for c in CASES if "reviewer" in c])
+def test_card_page_native_variables_untouched(browser: Browser, case: str, size: str, tmp_path: Path) -> None:
+    """F1: with our CSS, the card page keeps every native variable, and template content consuming them
+    renders with the same colours, backgrounds, borders and radii as on the native page."""
+    seen = []
+    for with_css in (False, True):
+        page = _load(browser, case, tmp_path, with_css=with_css, size=size, template=VAR_TEMPLATE)
+        assert page.query_selector("#qa #amu-var-probe") is not None
+        seen.append((page.evaluate(CARD_PAGE_JS, list(NATIVE_VARS)), page.evaluate(QA_STYLES_JS)))
+        page.close()
+    (native_vars, native_qa), (amu_vars, amu_qa) = seen
+    assert any(v.split("=", 1)[1] for v in native_vars["root"]), "fixture exposes no native variable"
+    assert amu_vars == native_vars
+    assert amu_qa == native_qa

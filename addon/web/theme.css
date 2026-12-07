@@ -2,23 +2,21 @@
    page ground and typography on chrome pages, DS buttons, bottom bars.
    Toolbar and overview layouts live in toolbar.css and overview.css (injected into their own context only).
    ---- anki-selectors (26.09.5): :root vars (--canvas*, --fg*, --border*, --button-*, --border-radius*, --state-*),
-        html.night-mode, body.card (reviewer page guard), body.fancy, button, #outer, #header (bottom bars) ----
+        body.card (card-page guard: no native variable is re-pointed there), body.fancy, button, #outer, #header (bottom bars) ----
    ---- important-budget: 6 (native button rules: .fancy button shadow/radius, button:hover gradient, button color) ---- */
 
-/* Every page, card page included: background only. */
-html:root,
-html:root.night-mode {
+/* Anki's own variables, re-pointed on chrome pages only. The card page (body.card) keeps every native value,
+   because card templates inherit them inside #qa (var(--canvas), var(--fg-faint), var(--state-*), hint buttons,
+   Image Occlusion "Toggle Masks"); the reviewer chrome lives in its own webview (bottom bar). */
+html:root:not(:has(> body.card)) {
   --canvas: var(--amu-bg);
   --canvas-elevated: var(--amu-bg);
   --canvas-inset: var(--amu-surface);
   --canvas-glass: var(--amu-bg);
   --canvas-overlay: var(--amu-surface);
-}
-/* Chrome pages only: text, borders, buttons and radii. The card page (body.card) keeps Anki's values,
-   because card templates (hint buttons, Image Occlusion "Toggle Masks") inherit them inside #qa. */
-html:root:not(:has(> body.card)) {
   --fg: var(--amu-text);
   --fg-subtle: var(--amu-text-light);
+  --fg-faint: var(--amu-text-light);
   --fg-link: var(--amu-accent);
   --border: var(--amu-line-30);
   --border-subtle: var(--amu-line-18);
@@ -31,13 +29,10 @@ html:root:not(:has(> body.card)) {
   --border-radius: 0;
   --border-radius-medium: 0;
   --border-radius-large: 0;
-}
-/* Native count hues (new / learn / review), muted shades from the tokens. */
-html:root {
+  /* native count hues (new / learn / review), muted shades from the tokens */
   --state-new: var(--amu-new);
   --state-learn: var(--amu-learn);
   --state-review: var(--amu-review);
-  --fg-faint: var(--amu-text-light);
 }
 body:not(.card) {
   background: var(--amu-bg);
