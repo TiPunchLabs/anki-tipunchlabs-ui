@@ -27,11 +27,14 @@ FEATURE_CSS = {
     "deckbrowser-bottom": BASE,
     "overview": [*BASE, "overview.css"],
     "overview-bottom": BASE,
-    "reviewer-question": [*BASE, "reviewer.css"],
-    "reviewer-answer": [*BASE, "reviewer.css"],
+    "reviewer-question": [],
+    "reviewer-answer": [],
     "bottom-question": [*BASE, "reviewer.css"],
     "bottom-answer": [*BASE, "reviewer.css"],
 }
+# The card page receives scripts only: the read-only ground reporter (R8), with pycmd stubbed to a recorder.
+FEATURE_JS = {"reviewer-question": ["ground.js"], "reviewer-answer": ["ground.js"]}
+PYCMD_STUB = "<script>window.amuSent = []; window.pycmd = (m) => window.amuSent.push(m);</script>"
 EXPECTED = {
     "toolbar": [".header", ".toolbar", "#decks", "#add", "#browse", "#stats", "#sync"],
     "deckbrowser": ["tr.deck", "a.deck", ".gears", "span.new-count", "#studiedToday", ".collapse"],
@@ -151,6 +154,8 @@ def _load(browser: Browser, case: str, tmp_path: Path, with_css: bool, size: str
         html = re.sub(r'(<div id="qa"[^>]*>)', lambda m: m.group(1) + template, html, count=1)
     if with_css:
         links = "".join(f'<link rel="stylesheet" href="{(WEB / n).as_uri()}">' for n in FEATURE_CSS[kind])
+        if FEATURE_JS.get(kind):
+            links += PYCMD_STUB + "".join(f'<script src="{(WEB / n).as_uri()}"></script>' for n in FEATURE_JS[kind])
         html = html.replace("</head>", links + "</head>", 1)
     f = tmp_path / f"{case}-{'amu' if with_css else 'native'}{'-tpl' if template else ''}.html"
     f.write_text(html)

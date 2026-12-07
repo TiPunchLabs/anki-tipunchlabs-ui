@@ -1,45 +1,72 @@
-/* Reviewer feature: bottom bar (Show answer, answer buttons with native intervals) restyled by CSS only.
-   Card content (#qa) is never targeted. Buttons keep data-ease, focusability and default focus.
-   ---- anki-selectors (26.09.5): #outer, #innertable, #middle, #ansbut, button[data-ease], .stattxt, .nobold, .stat,
-        #defease ----
-   ---- important-budget: 12 (S2 bottom-bar buttons over native .fancy button rules; unchanged in S3a) ---- */
+/* Reviewer feature, bottom bar only (V7): the card page receives no stylesheet. Loaded after theme.css,
+   whose DS button rules (square, hairline, mono uppercase, lime hover border) it builds on.
+   Actions sit on the centred measure; Show answer is wide with a lime border and the native counters
+   above it in mono; the four rating buttons stack label and native interval, Good (#defease) in lime.
+   Every native shortcut, the focus order and the default focus are untouched (no element is added or moved).
+   R8: when the card page's ground is adopted, --amu-ground is set inline on this page and every token follows.
+   ---- anki-selectors (26.09.5): #outer, #innertable, #middle, #ansbut, button[data-ease], .stattxt, .nobold,
+        .stat, #defease, #time, .new-count, .learn-count, .review-count ----
+   ---- important-budget: 6 (focus ring over the native outline: none; #ansbut border; #defease fill, colour, border and hover fill over theme.css) ---- */
 #outer {
-  border-top: 1px solid var(--amu-line-18) !important;
+  padding: 14px var(--amu-gutter) 16px;
   background: var(--amu-bg);
+}
+#innertable {
+  max-width: var(--amu-measure);
+  margin: 0 auto;
 }
 #middle button,
 #innertable .stat button {
-  font-family: var(--amu-font-mono);
-  font-size: var(--amu-label-size);
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  border-radius: 0 !important;
-  box-shadow: none !important;
-  background: var(--amu-bg) !important;
-  color: var(--amu-text) !important;
-  border: 1px solid var(--amu-line-40) !important;
-  min-width: 96px;
-  padding: 7px 14px;
-  transition: border-color var(--amu-fast) var(--amu-ease), color var(--amu-fast) var(--amu-ease);
+  min-height: 44px;
+  padding-top: 0;
+  padding-bottom: 0;
 }
-#middle button:hover { border-color: var(--amu-accent) !important; }
+#middle #ansbut {
+  min-width: 360px;
+  min-height: 52px;
+  border-color: var(--amu-accent) !important;
+}
 #middle button:focus,
 #middle button:focus-visible {
   outline: 2px solid var(--amu-accent) !important;
   outline-offset: 2px;
 }
-#ansbut {
-  background: rgb(var(--amu-ink)) !important;
-  color: var(--amu-bg) !important;
-  border-color: rgb(var(--amu-ink)) !important;
-}
-#ansbut .stattxt { color: var(--amu-text-light); }
 .stattxt,
 .nobold {
   font-family: var(--amu-font-mono);
+  font-weight: 400;
   letter-spacing: 0.08em;
-  color: var(--amu-text-light);
   text-transform: none;
+  color: var(--amu-text-light);
 }
-button[data-ease="1"] .nobold { color: var(--amu-text); }
-#defease { border-color: rgb(var(--amu-ink)) !important; }
+#ansbut .stattxt {
+  font-size: var(--amu-label-size);
+  letter-spacing: 0.14em;
+}
+#ansbut .stattxt .new-count { color: var(--amu-new); }
+#ansbut .stattxt .learn-count { color: var(--amu-learn); }
+#ansbut .stattxt .review-count { color: var(--amu-review); }
+#middle button[data-ease] {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 132px;
+  min-height: 60px;
+  margin: 0 1px;
+  padding: 10px 14px;
+}
+#middle button[data-ease] .nobold {
+  position: static;
+  transform: none;
+  font-size: var(--amu-label-size);
+  letter-spacing: 0.06em;
+}
+#middle #defease {
+  background: var(--amu-accent) !important;
+  color: var(--amu-on-accent) !important;
+  border-color: var(--amu-accent) !important;
+}
+#middle #defease .nobold { color: var(--amu-on-accent); }
+#middle #defease:hover { background: var(--amu-accent-hover) !important; }

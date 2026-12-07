@@ -8,11 +8,13 @@ from typing import Any
 
 from aqt import gui_hooks, mw
 from aqt.deckbrowser import DeckBrowser, DeckBrowserContent
+from aqt.reviewer import ReviewerBottomBar
+from aqt.theme import theme_manager
 from aqt.toolbar import TopToolbar
 from aqt.utils import tooltip
 from aqt.webview import WebContent
 
-from . import compat, features
+from . import compat, features, ground
 from .data import adapters
 
 PROBE_PREFIX = "amu:probe:"
@@ -28,6 +30,7 @@ class Controller:
         self.caps = compat.detect()
         self.probe_failed: set[str] = set()
         self.registered = False
+        self.review_ground: str | None = None
 
     # configuration -------------------------------------------------------------------------
     def config(self) -> dict[str, Any]:
@@ -83,6 +86,8 @@ class Controller:
     def on_config_updated(self, _conf: Any) -> None:
         """Kill switches: re-evaluate features after the config dialog saved."""
         self.sync_hooks()
+        if not self._is_active("reviewer"):
+            self.review_ground = None
         self.refresh_screens()
 
     def _warn_conflicts(self) -> None:
@@ -103,8 +108,16 @@ class Controller:
                 url = f"/_addons/{self.package}/{rel}"
                 if url not in web_content.css:
                     web_content.css.append(url)
+            for rel in feature.js_for(context):
+                url = f"/_addons/{self.package}/{rel}"
+                if url not in web_content.js:
+                    web_content.js.append(url)
             if feature.name == "theme" and isinstance(context, TopToolbar):
                 web_content.head += f"<script>{self._state_js(mw.state)}</script>"
+                if self.review_ground and mw.state == "review" and self._is_active("reviewer"):
+                    web_content.head += f"<script>{ground.apply_js(self.review_ground)}</script>"
+            if feature.name == "reviewer" and isinstance(context, ReviewerBottomBar) and self.review_ground:
+                web_content.head += f"<script>{ground.apply_js(self.review_ground)}</script>"
             sels = feature.probes.get(type(context).__name__)
             if sels:
                 expected[feature.name] = list(sels)
@@ -119,10 +132,34 @@ class Controller:
         """JS that records the main-window state on the toolbar page (toolbar.css marks the current link)."""
         return f"document.documentElement.dataset.amuState = {json.dumps(str(state))};"
 
+    def _is_active(self, name: str) -> bool:
+        return name in {f.name for f in self.active()}
+
     def on_state_change(self, new_state: str, _old_state: str) -> None:
-        """Keep the toolbar's current-screen marker in step with the main window (theme feature only)."""
-        if "theme" in {f.name for f in self.active()} and mw.toolbar and mw.toolbar.web:
+        """Keep the toolbar's current-screen marker in step with the main window (theme feature only);
+        outside review the toolbar returns to the theme ground (R8)."""
+        if new_state != "review" and self.review_ground is not None:
+            self.review_ground = None
+            self._push_ground()
+        if self._is_active("theme") and mw.toolbar and mw.toolbar.web:
             mw.toolbar.web.eval(self._state_js(new_state))
+
+    def _push_ground(self) -> None:
+        """Send the adopted card ground (or its removal) to the reviewer bottom bar and the toolbar."""
+        js = ground.apply_js(self.review_ground)
+        reviewer = getattr(mw, "reviewer", None)
+        if reviewer is not None and getattr(reviewer, "bottom", None) is not None and mw.state == "review":
+            reviewer.bottom.web.eval(js)
+        if self._is_active("theme") and mw.toolbar and mw.toolbar.web:
+            mw.toolbar.web.eval(js)
+
+    def on_ground_report(self, rgb: tuple[int, int, int]) -> None:
+        """R8: adopt the card page's ground in the bars when the theme's text keeps its contrast on it."""
+        triplet = ground.adoptable(rgb, night=theme_manager.night_mode)
+        if triplet != self.review_ground:
+            self.review_ground = triplet
+            self.log(f"review ground {rgb} night={theme_manager.night_mode} adopted={triplet}")
+        self._push_ground()
 
     def on_deck_browser_render(self, _browser: DeckBrowser, content: DeckBrowserContent) -> None:
         """Append the 'today' block built from native figures (deck_screen feature only)."""
@@ -148,7 +185,12 @@ class Controller:
         )
 
     def on_js_message(self, handled: tuple[bool, Any], message: str, _context: Any) -> tuple[bool, Any]:
-        """Probe channel. Card JavaScript can call pycmd too, so the payload is validated strictly."""
+        """Probe and ground channels. Card JavaScript can call pycmd too, so payloads are validated strictly."""
+        if message.startswith(ground.PREFIX):
+            rgb = ground.parse(message)
+            if rgb is not None and self._is_active("reviewer") and mw.state == "review":
+                self.on_ground_report(rgb)
+            return (True, None)
         if not message.startswith(PROBE_PREFIX):
             return handled
         try:
