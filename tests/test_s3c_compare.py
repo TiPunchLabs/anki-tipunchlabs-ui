@@ -69,7 +69,8 @@ def _reports() -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
                 "extras": {"ready": "1"},
                 "band": {"vh": 968, "max_gap": 70},
                 "bodyBg": "x",
-            }
+            },
+            "overview/light/1920": {"vh": 937, "top": 207, "below": 207, "max_gap": 207},
         },
     }
     c = {
@@ -138,3 +139,13 @@ def test_studied_parser_reads_anki_sentence() -> None:
     assert cmp._studied("Studied 1 card in 40 seconds today.") == (1, 40 / 60)
     live = "Studied \u206821\u2069 cards\n\u2068in \u20682.74\u2069 minutes\u2069 today\n(\u20687.83\u2069s/card)"
     assert cmp._studied(live) == (21, 2.74)
+
+
+def test_overview_band_threshold_counts_gaps_between_blocks() -> None:
+    n, a, _ = _reports()
+    assert cmp.screens(n, a)["ok"]
+    a["screens"]["overview/light/1920"]["max_gap"] = 358
+    res = cmp.screens(n, a)
+    assert not res["ok"] and res["problems"] == ["overview/light/1920"]
+    a["screens"]["overview/light/1920"]["max_gap"] = None
+    assert not cmp.screens(n, a)["ok"]

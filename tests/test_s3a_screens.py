@@ -139,3 +139,29 @@ def test_deck_screen_carries_its_own_foundations() -> None:
     kw = _features()["deck_screen"]
     assert any(isinstance(e, ast.Constant) and e.value == "web/theme.css" for e in kw["css"].elts)
     assert {e.id for e in kw["contexts"].elts} == {"DeckBrowser", "DeckBrowserBottomBar"}
+
+
+_GAPS_JS = """(() => { const vh = innerHeight;
+  const rs = [...document.querySelectorAll('body > center > *, body > center > table > tbody > tr > td')]
+    .filter(e => getComputedStyle(e).display !== 'none').map(e => e.getBoundingClientRect())
+    .filter(r => r.height > 0).sort((a, b) => a.top - b.top);
+  let gaps = [rs[0].top], prev = rs[0].bottom;
+  for (const r of rs.slice(1)) { gaps.push(Math.max(0, r.top - prev)); prev = Math.max(prev, r.bottom); }
+  gaps.push(vh - prev); return {vh, gaps}; })()"""
+_DESC = '<div class="descfont descmid description ">Une description de paquet assez longue pour deux lignes.</div>'
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+@pytest.mark.parametrize("view", [(1280, 657), (1920, 937)])
+@pytest.mark.parametrize("desc", [False, True])
+def test_overview_leaves_no_band_over_a_quarter_of_the_view(
+    browser: Browser, tmp_path: Path, theme: str, view, desc: bool
+) -> None:
+    """S3d V8: above, between and below the overview blocks (webview heights of 1280x800 and 1920x1080)."""
+    edit = (lambda h: h.replace("<p>", _DESC, 1)) if desc else None
+    page = _open(browser, tmp_path, f"{theme}-overview", [*BASE, WEB / "overview.css"], edit=edit, size=view)
+    r = page.evaluate(_GAPS_JS)
+    scroll = page.evaluate("() => document.documentElement.scrollHeight")
+    page.close()
+    assert max(r["gaps"]) <= 0.25 * r["vh"], r
+    assert scroll <= view[1]

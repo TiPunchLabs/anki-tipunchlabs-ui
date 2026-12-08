@@ -51,10 +51,14 @@ DASH_JS = """(() => { const q = s => document.querySelector(s), vh = innerHeight
            scroll: document.documentElement.scrollHeight},
   }; })()"""
 OVERVIEW_JS = """(() => { const vh = innerHeight;
-  const rs = [...document.querySelectorAll('body > center > *')].map(e => e.getBoundingClientRect())
+  const rs = [...document.querySelectorAll('body > center > *, body > center > table > tbody > tr > td')]
+    .filter(e => getComputedStyle(e).display !== 'none').map(e => e.getBoundingClientRect())
     .filter(r => r.height > 0).sort((a, b) => a.top - b.top);
   const top = rs.length ? rs[0].top : null, bottom = rs.length ? Math.max(...rs.map(r => r.bottom)) : null;
+  let gaps = [], prev = 0; if (rs.length) { gaps = [rs[0].top]; prev = rs[0].bottom;
+    for (const r of rs.slice(1)) { gaps.push(Math.max(0, r.top - prev)); prev = Math.max(prev, r.bottom); } gaps.push(vh - prev); }
   return {vh, top: Math.round(top), below: Math.round(vh - bottom),
+          gaps: gaps.map(Math.round), max_gap: gaps.length ? Math.round(Math.max(...gaps)) : null,
           amuLinks: [...document.querySelectorAll('link[href*="anki_modern_ui"]')].map(l => l.href.split('/').pop())}; })()"""
 
 
