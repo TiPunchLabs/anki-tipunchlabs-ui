@@ -22,6 +22,7 @@ KINDS = {
     "addon/web/toolbar.css": ("toolbar",),
     "addon/web/overview.css": ("overview",),
     "addon/web/deck_screen.css": ("deckbrowser",),
+    "addon/web/dashboard.css": ("deckbrowser",),
     "addon/web/reviewer.css": ("reviewer-", "bottom-"),
     "prototype/web/dashboard.css": ("deckbrowser",),
     "prototype/web/reviewer_shell.css": ("reviewer-", "bottom-"),

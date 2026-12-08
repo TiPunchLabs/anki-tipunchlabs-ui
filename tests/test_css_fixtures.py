@@ -23,7 +23,7 @@ SHOTS = ROOT / "test-results" / "css-fixtures"
 BASE = ["fonts.css", "tokens.css", "theme.css"]
 FEATURE_CSS = {
     "toolbar": [*BASE, "toolbar.css"],
-    "deckbrowser": [*BASE, "deck_screen.css"],
+    "deckbrowser": [*BASE, "deck_screen.css", "dashboard.css"],
     "deckbrowser-bottom": BASE,
     "overview": [*BASE, "overview.css"],
     "overview-bottom": BASE,

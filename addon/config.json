@@ -4,5 +4,10 @@
     "deck_screen": true,
     "reviewer": true
   },
-  "deck_screen_today_block": true
+  "deck_screen_today_block": true,
+  "indicator_activity_7d": true,
+  "indicator_retention_7d": true,
+  "indicator_session_estimate": true,
+  "indicator_mature_per_deck": true,
+  "notices_shown": []
 }

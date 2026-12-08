@@ -4,12 +4,17 @@
    ---- anki-selectors (26.09.5): center, h3, table, tr, td, b, .new-count, .learn-count, .review-count,
         .bury-count, #study, .descfont ----
    ---- important-budget: 4 (#study fill and colour over the generic button rule, hover) ---- */
+/* S3c (S3a R7): the block is centred in the view instead of anchored near the top, so the space is shared
+   above and below it rather than left as one band under it. */
 body > center {
-  display: block;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
   box-sizing: border-box;
   max-width: calc(var(--amu-measure) + 2 * var(--amu-gutter));
+  min-height: calc(100vh - 60px); /* native overview body margin: 30px all round (css/overview.css, 26.09.5) */
   margin: 0 auto;
-  padding: clamp(56px, 16vh, 180px) var(--amu-gutter) 32px;
+  padding: 32px var(--amu-gutter);
   text-align: start;
 }
 h3 {

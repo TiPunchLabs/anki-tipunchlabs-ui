@@ -22,6 +22,9 @@ REQUIRED_HOOKS: dict[str, tuple[str, ...]] = {
 }
 
 KNOWN_CONFLICTS = {"1063901297": "Modern Stats Dashboard"}
+# Modern Stats Dashboard draws its own dashboard into the deck browser through the same hook: the deck screen
+# steps back (native deck list, theme and reviewer unchanged) rather than stacking two dashboards.
+STEP_BACK = {"Modern Stats Dashboard": ("deck_screen",)}
 
 
 @dataclass
@@ -33,6 +36,7 @@ class Capabilities:
     missing_hooks: dict[str, list[str]] = field(default_factory=dict)
     conflicts: list[str] = field(default_factory=list)
     allowed: set[str] = field(default_factory=set)
+    stepped_back: list[str] = field(default_factory=list)
 
 
 def svelte_reviewer_enabled() -> bool:
@@ -67,4 +71,14 @@ def detect() -> Capabilities:
     for dir_name, label in KNOWN_CONFLICTS.items():
         if dir_name in mgr.allAddons() and mgr.isEnabled(dir_name):
             caps.conflicts.append(label)
+    apply_step_back(caps)
     return caps
+
+
+def apply_step_back(caps: Capabilities) -> None:
+    """Withdraw the features that would collide with an enabled conflicting add-on."""
+    for label in caps.conflicts:
+        for feature in STEP_BACK.get(label, ()):
+            if feature in caps.allowed:
+                caps.allowed.discard(feature)
+                caps.stepped_back.append(feature)
