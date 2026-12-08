@@ -231,10 +231,8 @@ def _install_package(path: str) -> dict:
     """Test-only: install an .ankiaddon through AddonManager.install, the call Tools > Add-ons > Install from file
     makes for each chosen file (without its file dialog); active after a restart, like the native flow."""
     res = mw.addonManager.install(path)
-    return {
-        "type": type(res).__name__,
-        **{k: getattr(res, k) for k in ("name", "conflicts", "compatible", "errmsg") if hasattr(res, k)},
-    }
+    fields = {k: getattr(res, k) for k in ("name", "conflicts", "compatible", "errmsg") if hasattr(res, k)}
+    return {"type": type(res).__name__, **{k: sorted(v) if isinstance(v, set) else v for k, v in fields.items()}}
 
 
 def _handle(cmd: dict) -> dict:
