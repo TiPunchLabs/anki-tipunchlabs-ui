@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+import json
 import re
 from pathlib import Path
 
@@ -76,5 +77,8 @@ def test_config_help_exists_in_both_languages_with_the_same_keys() -> None:
     en = (ROOT / "addon" / "config.md").read_text()
     fr = (ROOT / "addon" / "config.fr.md").read_text()
     keys = lambda t: re.findall(r"`([a-z_.0-9]+)`", t)
-    assert keys(en) == keys(fr) and len(keys(en)) == 9
+    assert keys(en) == keys(fr)
+    conf = json.loads((ROOT / "addon" / "config.json").read_text())
+    documented = {k.removeprefix("features.") for k in keys(en)}
+    assert documented == set(conf) - {"features"} | set(conf["features"])
     assert "Outils" in fr and "« Anki Modern UI : à propos »" in fr

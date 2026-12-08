@@ -1,0 +1,77 @@
+/* S4a review extras, toolbar page only (TopToolbar context, theme active): the add-on's own tray slots.
+   Deck name after the wordmark (left tray); native counters, session progress and the Mark note star in the
+   right tray, all on the links' row: every item is shorter than a link (.hitem: 17px + 16px padding), so the
+   toolbar keeps its height and the card page its viewport. Hidden outside the review screen.
+   ---- anki-selectors (26.09.5): .left-tray, .right-tray, .tray-item, html[data-amu-state] (theme) ----
+   ---- important-budget: 5 (the star over theme.css DS buttons: border, colour, background; pressed colour; hover border) ---- */
+.amu-rv {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--amu-font-mono);
+  font-size: var(--amu-label-size);
+  line-height: 16px;
+  letter-spacing: 0.08em;
+  color: var(--amu-text-muted);
+  white-space: nowrap;
+}
+html[data-amu-state="review"][data-amu-review="on"] .amu-rv:not(:empty) { display: inline-flex; }
+/* Anki wraps each tray item in a div; ours generate no box of their own, so outside review (slots hidden) the
+   toolbar lays out exactly as without them, and in review the slots are the trays' flex items. */
+.tray-item:has(> .amu-rv) { display: contents; }
+html[data-amu-review="on"] .left-tray { display: flex; align-items: center; }
+.amu-rv-deck {
+  max-width: 28vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  letter-spacing: var(--amu-label-tracking);
+  color: var(--amu-text);
+  padding-left: 16px;
+  border-left: 1px solid var(--amu-line-18);
+}
+html[data-amu-state="review"][data-amu-review="on"] .amu-rv-deck:not(:empty) { display: block; }
+html[data-amu-review="on"] .right-tray { display: flex; align-items: center; gap: 20px; padding-left: 20px; }
+html[data-amu-review="on"] .right-tray:has(.amu-rv:not(:empty)) {
+  margin-left: 20px;
+  border-left: 1px solid var(--amu-line-18);
+}
+.amu-rv-plus { color: var(--amu-text-light); }
+.amu-rv-n.new-count { color: var(--amu-new); }
+.amu-rv-n.learn-count { color: var(--amu-learn); }
+.amu-rv-n.review-count { color: var(--amu-review); }
+.amu-rv-progress-text { color: var(--amu-text); }
+.amu-rv-bar {
+  display: inline-block;
+  width: 88px;
+  height: 2px;
+  background: var(--amu-line-18);
+}
+.amu-rv-fill {
+  display: block;
+  height: 2px;
+  background: var(--amu-accent);
+  transition: width var(--amu-fast) var(--amu-ease);
+}
+body:not(.card) .amu-rv-star {
+  font-family: var(--amu-font-sans);
+  font-size: 18px;
+  line-height: 22px;
+  letter-spacing: 0;
+  min-width: 0;
+  min-height: 0;
+  height: 26px;
+  padding: 0 6px;
+  margin: 0;
+  color: var(--amu-text-muted) !important;
+  background: transparent !important;
+  border: 1px solid transparent !important;
+  cursor: pointer;
+}
+body:not(.card) .amu-rv-star:hover { border-color: var(--amu-line-50) !important; }
+body:not(.card) .amu-rv-star[aria-pressed="true"] { color: var(--amu-accent) !important; }
+.amu-rv-star:focus-visible { outline: 1px solid var(--amu-accent); outline-offset: 1px; }
+@media (max-width: 1400px) {
+  .amu-rv-bar { width: 56px; }
+  html[data-amu-review="on"] .right-tray { gap: 14px; padding-left: 14px; }
+}

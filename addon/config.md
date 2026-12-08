@@ -11,7 +11,15 @@ Version: Tools > "Anki Modern UI: about" shows this add-on's version and the run
 - `indicator_retention_7d`: true retention over the same 7 days, as Anki's Statistics screen counts it.
 - `indicator_session_estimate`: estimated session time = cards due now x recent seconds per card.
 - `indicator_mature_per_deck`: share of cards with an interval of 21 days or more, per top-level deck.
+- `review_session_progress`: review screen, toolbar: cards answered since the review screen opened / that plus
+  the cards still queued (Anki's own counts), with a thin bar.
+- `review_header`: review screen, toolbar: the current card's deck and Anki's new + learning + review counts.
+  These two follow Anki's "Show remaining card count" preference.
+- `review_shortcuts_help`: review screen: `?` or the Shortcuts button opens a list of Anki's own shortcuts.
+- `review_mark_star`: review screen, toolbar: a star showing whether the note is marked; clicking it runs
+  Anki's own Mark Note action (same as `*`).
+  The review extras run only while `features.reviewer` is on; those in the toolbar also need `features.theme`.
 - `notices_shown`: conflict notices already shown once (kept by the add-on).
 
-The indicators are read-only and computed in the background. Card templates are never edited and nothing
-is written to your collection.
+The indicators are read-only and computed in the background. Card templates are never edited. The add-on
+itself writes nothing to your collection; the star only triggers Anki's own Mark Note action.
