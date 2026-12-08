@@ -19,6 +19,13 @@ REQUIRED_HOOKS: dict[str, tuple[str, ...]] = {
         "state_did_change",
     ),
     "reviewer": ("webview_will_set_content", "webview_did_receive_js_message", "state_did_change"),
+    # S4b calendar heatmap: a block of the deck screen, with its own step-back.
+    "heatmap": (
+        "webview_will_set_content",
+        "deck_browser_will_render_content",
+        "webview_did_receive_js_message",
+        "state_did_change",
+    ),
     # S4a review extras (session progress, header, shortcuts help, mark/star): they also need the reviewer.
     "review_extras": (
         "top_toolbar_will_set_left_tray_content",
@@ -30,10 +37,11 @@ REQUIRED_HOOKS: dict[str, tuple[str, ...]] = {
     ),
 }
 
-KNOWN_CONFLICTS = {"1063901297": "Modern Stats Dashboard"}
+KNOWN_CONFLICTS = {"1063901297": "Modern Stats Dashboard", "1771074083": "Review Heatmap"}
 # Modern Stats Dashboard draws its own dashboard into the deck browser through the same hook: the deck screen
-# steps back (native deck list, theme and reviewer unchanged) rather than stacking two dashboards.
-STEP_BACK = {"Modern Stats Dashboard": ("deck_screen",)}
+# steps back (native deck list, theme and reviewer unchanged) rather than stacking two dashboards. Review Heatmap
+# (AnkiWeb 1771074083) draws its own heatmap there: only our heatmap steps back.
+STEP_BACK = {"Modern Stats Dashboard": ("deck_screen",), "Review Heatmap": ("heatmap",)}
 
 
 @dataclass

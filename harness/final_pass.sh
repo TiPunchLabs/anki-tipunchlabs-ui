@@ -53,6 +53,10 @@ r s3d-pkg harness.s3d_check "$P-d-pkg" install "$PKG"
 r s4a-n harness.s4a_check "$P-4a-n" native
 r s4a-a harness.s4a_check "$P-4a-a" addon
 r s4a-fr harness.s4a_check "$P-4a-fr" fr
+r s4b-n harness.s4b_check "$P-4b-n" native
+r s4b-a harness.s4b_check "$P-4b-a" addon
+r s4b-fr harness.s4b_check "$P-4b-fr" fr
+r s4b-c harness.s4b_check "$P-4b-c" conflict
 if uv run python -c "from harness.launch import stop_xvfb; stop_xvfb()" >> "$LOG" 2>&1; then
   echo "$(ts) xvfb stopped by recorded PID" >> "$LOG"
 else fail "xvfb stop"; fi

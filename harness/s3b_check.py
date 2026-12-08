@@ -33,7 +33,7 @@ from harness.session import Session
 
 SIZES = ((1280, 800), (1920, 1080))
 NOTE_TYPES = 6
-MAX_STEPS = 24
+MAX_STEPS = 80  # the queue order of a fixture rebuilt at another hour can put a note type late (s4b2: none in 24)
 THEME_INDEX = {"light": 1, "dark": 2}
 EQUAL_VIEWPORT_H = 600
 CARD_JS = """(() => { const r = getComputedStyle(document.documentElement), qa = document.getElementById('qa');
@@ -377,6 +377,7 @@ def shortcuts(s: Session, report: dict[str, Any]) -> None:
         to_answer(s)
         press(s, f"{ease} (answer: ease {ease})", str(ease), _answered(ease), log)
         wait_question(s)
+    focus_card_area(s)  # after Again the next card may be a type-in card whose focused input would take the `d`
     press(s, "d (decks)", "d", lambda b, a: a["state"] == "deckBrowser", log)
     report["shortcuts_ok"] = all(i["ok"] for i in log)
     report["shortcuts_not_driven"] = {

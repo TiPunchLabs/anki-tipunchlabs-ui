@@ -17,6 +17,9 @@ body > center > br { display: none; }
 .amu-tiles { order: -2; }
 body > center > table { order: -1; }
 .amu-extras { order: 1; margin-top: auto; }
+.amu-heatmap { order: 2; }
+.amu-extras ~ .amu-heatmap { margin-top: var(--amu-seam); }
+.amu-heatmap:not(.amu-extras ~ .amu-heatmap) { margin-top: auto; }
 #studiedToday {
   position: absolute;
   width: 1px;
@@ -165,3 +168,31 @@ table:has(> .amu-card-title) { border-top: 0; padding-top: 0; }
 .amu-mature b { font-weight: 400; text-align: end; color: var(--amu-text); }
 .amu-mature__bar { position: relative; height: 1px; background: var(--amu-line-30); }
 .amu-mature__bar::after { content: ""; position: absolute; inset: -1px auto -1px 0; width: var(--amu-pct); background: var(--amu-text); }
+
+/* S4b calendar heatmap: under the 7-day band, same card language; one column per week (Monday first), the
+   level colour is the accent at four strengths over the faint grid line colour, so both themes follow tokens */
+.amu-heatmap {
+  padding: var(--amu-tile-pad);
+  background: var(--amu-card);
+  border: 1px solid var(--amu-line-18);
+  text-align: start;
+}
+.amu-heatmap__head { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; margin: 0 0 14px; }
+.amu-heatmap__sum,
+.amu-heatmap__months,
+.amu-heatmap__legend { font-family: var(--amu-font-mono); font-size: 11px; color: var(--amu-text-muted); }
+.amu-heatmap__body { display: grid; gap: 4px; min-height: 120px; }
+.amu-heatmap__months,
+.amu-heatmap__grid { display: grid; grid-template-columns: repeat(var(--amu-weeks, 53), minmax(0, 1fr)); column-gap: var(--amu-seam); }
+.amu-heatmap__month { grid-row: 1; white-space: nowrap; line-height: 14px; }
+.amu-heatmap__grid { grid-template-rows: repeat(7, auto); grid-auto-flow: column; row-gap: var(--amu-seam); }
+.amu-heatmap__day,
+.amu-heatmap__pad { display: block; aspect-ratio: 1; }
+.amu-heatmap__day { background: var(--amu-line-08); }
+.amu-heatmap__day[data-level="1"] { background: color-mix(in srgb, var(--amu-accent) 28%, transparent); }
+.amu-heatmap__day[data-level="2"] { background: color-mix(in srgb, var(--amu-accent) 52%, transparent); }
+.amu-heatmap__day[data-level="3"] { background: color-mix(in srgb, var(--amu-accent) 76%, transparent); }
+.amu-heatmap__day[data-level="4"] { background: var(--amu-accent); }
+.amu-heatmap__legend { display: flex; justify-content: flex-end; align-items: center; gap: var(--amu-seam); margin: 10px 0 0; }
+.amu-heatmap__legend .amu-heatmap__day { width: 10px; }
+.amu-heatmap__legend span { margin: 0 6px; }

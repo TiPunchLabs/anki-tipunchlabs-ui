@@ -269,6 +269,27 @@ def _oracle() -> dict:
     }
 
 
+def _heatmap_oracle(days: int) -> dict:
+    """Test-only, read-only: the S4b heatmap's oracle. Anki's Reviews graph per day over `days` days (today last),
+    and today's calendar date by Anki's own rule (before the rollover hour, the scheduler day is yesterday's),
+    computed from the clock, not from the add-on's formula."""
+    import datetime as dt
+
+    col = mw.col
+    g = col._backend.graphs(search="", days=days)
+    per = {k: v.learn + v.relearn + v.young + v.mature + v.filtered for k, v in g.reviews.count.items()}
+    rollover = int(col.get_preferences().scheduling.rollover)
+    now = dt.datetime.now()
+    today = now.date() - dt.timedelta(days=1 if now.hour < rollover else 0)
+    return {
+        "days": days,
+        "counts": [per.get(d, 0) for d in range(-days + 1, 1)],
+        "today": today.isoformat(),
+        "rollover": rollover,
+        "revlog_span_days": col.db.scalar("select (max(id) - min(id)) / 86400000 from revlog"),
+    }
+
+
 def _trigger_menu(text: str) -> dict:
     """Trigger a Tools menu action by its text, after this handler returns (a modal must not block the poll)."""
     acts = [a for a in mw.form.menuTools.actions() if a.text() == text]
@@ -325,6 +346,8 @@ def _handle(cmd: dict) -> dict:
         return _deck_state()
     if op == "oracle":
         return _oracle()
+    if op == "heatmap_oracle":
+        return _heatmap_oracle(int(cmd["days"]))
     if op == "trigger_menu":
         return _trigger_menu(str(cmd["text"]))
     if op == "install_package":

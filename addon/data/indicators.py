@@ -10,13 +10,17 @@ from __future__ import annotations
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from datetime import date, datetime, timedelta
 from typing import Any
 
 DAYS = 7
 DAY_MS = 86_400_000
 MATURE_IVL = 21
-# rslib RevlogReviewKind: Learning 0, Review 1, Relearning 2, Filtered 3, Manual 4, Rescheduled 5.
-_REVIEW_SQL = "type not in (4, 5) and ease > 0"
+HEATMAP_WEEKS = 52  # full weeks before the current one: a year of columns, Monday first
+# rslib RevlogReviewKind: Learning 0, Review 1, Relearning 2, Filtered 3, Manual 4, Rescheduled 5. The Reviews
+# graph and studied_today count every entry but Manual and Rescheduled, ease-0 ones included (an ease filter
+# here made the strip lower than the graph when such entries exist; found by the S4b year-long oracle).
+_REVIEW_SQL = "type not in (4, 5)"
 
 
 @dataclass(frozen=True)
@@ -55,7 +59,20 @@ class Extras:
     secs_per_card: float | None = None
     estimate_min: int | None = None
     mature: list[Mature] | None = None
+    heatmap: Heatmap | None = None
     timings_ms: dict[str, float] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class Heatmap:
+    """Answers per scheduler day, oldest first, today last; `first` is the calendar date of the first day."""
+
+    first: date
+    counts: list[int]
+
+    @property
+    def days(self) -> list[date]:
+        return [self.first + timedelta(days=i) for i in range(len(self.counts))]
 
 
 def window_start_ms(col: Any, days: int = DAYS) -> int:
@@ -120,6 +137,28 @@ def mature_by_deck(col: Any, decks: list[tuple[int, str]]) -> list[Mature]:
     return out
 
 
+def scheduler_today(day_cutoff: int, rollover_hour: int) -> date:
+    """Calendar date of the current scheduler day. `day_cutoff` is the next rollover (local time); noon of the
+    current day is `12 - rollover_hour` hours from its start, so a daylight-saving hour either side cannot change
+    the date."""
+    return (datetime.fromtimestamp(day_cutoff - 86_400) + timedelta(hours=12 - rollover_hour)).date()
+
+
+def heatmap_days(today: date, weeks: int = HEATMAP_WEEKS) -> int:
+    """Days shown: `weeks` full weeks plus the current week up to today (Monday first)."""
+    return weeks * 7 + today.weekday() + 1
+
+
+def heatmap(col: Any, weeks: int = HEATMAP_WEEKS) -> Heatmap:
+    """A year of answers per day for the calendar heatmap: the same count, filter and day rollover as the
+    7-day strip and Anki's Reviews graph. One grouped SELECT over the window's revlog id range (the primary
+    key), so at most one row per day comes back."""
+    rollover = int(col.get_preferences().scheduling.rollover)
+    today = scheduler_today(col.sched.day_cutoff, rollover)
+    days = heatmap_days(today, weeks)
+    return Heatmap(today - timedelta(days=days - 1), activity(col, days))
+
+
 def compute(
     col: Any,
     want: set[str],
@@ -145,4 +184,6 @@ def compute(
         ex.estimate_min = estimate_minutes(due_cards, ex.secs_per_card)
     if "mature" in want:
         ex.mature = timed("mature", lambda: mature_by_deck(col, top_decks))
+    if "heatmap" in want:
+        ex.heatmap = timed("heatmap", lambda: heatmap(col))
     return ex
