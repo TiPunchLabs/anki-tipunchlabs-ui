@@ -1,39 +1,50 @@
 #!/usr/bin/env bash
-# Final evidence pass on the frozen commit: every run sequential, each under its own timeout.
+# S3d final evidence pass on a clean tree at the release-candidate head. All S3a-S3c checks again, then the French
+# run and the install-from-package run; every launch sequential, bounded, nice -n 19, software GL, Xvfb :72.
+# Owner snapshot before the first and after the last launch, NVRM Xid count before and after (recorded, the pilot
+# ruled Xid 56 background noise), the package built twice from the commit (same sha256), fixture F rebuilt for today,
+# normalized end-state comparisons and the comparators, then harness.final_summary states what is green.
+# Usage: harness/final_pass.sh <prefix> <evidence-dir>
 set -u
-P="${1:-final}"
+P="${1:?prefix}"; EV="${2:?evidence dir}"
 cd "$(dirname "$0")/.."
-LOG=docs/missions/2026-12-07-s2-poc/evidence/$P-pass.log
-echo "$(date -u +%FT%TZ) start head=$(git rev-parse HEAD) dirty=$(git status --porcelain -- addon harness tests | wc -l)" >> "$LOG"
+export AMU_EVIDENCE="$EV"
+mkdir -p "$EV/integrity" "$EV/package"
+LOG="$EV/$P-pass.log"
+SNAP=(anki-ps mcp-ps install-listing install-treehash addons21-sha256 anki2-listing cache-anki-listing)
+DIRTY=$(git status --porcelain | wc -l)
+echo "$(date -u +%FT%TZ) start head=$(git rev-parse HEAD) addon-tree=$(git rev-parse HEAD:addon) dirty=$DIRTY" >> "$LOG"
+if [ "$DIRTY" != 0 ]; then echo "$(date -u +%FT%TZ) refused: the tree is not clean" >> "$LOG"; exit 2; fi
+bash harness/owner_snapshot.sh "$EV/integrity" "before-$P" >> "$LOG" 2>&1 && echo "$(date -u +%FT%TZ) owner snapshot before" >> "$LOG"
+echo "$(date -u +%FT%TZ) xid-before=$(journalctl -k -b | grep -c 'NVRM: Xid')" >> "$LOG"
+uv run python scripts/build_ankiaddon.py --out "$EV/package" >> "$LOG" 2>&1
+uv run python scripts/build_ankiaddon.py --out "$EV/package/rebuild" >> "$LOG" 2>&1
+PKG=$(ls "$EV"/package/*.ankiaddon | head -1)
+if cmp -s "$PKG" "$EV/package/rebuild/$(basename "$PKG")"; then R=identical; else R=DIFFERENT; fi
+echo "$(date -u +%FT%TZ) package $(basename "$PKG") sha256=$(sha256sum "$PKG" | cut -d' ' -f1) rebuild=$R" >> "$LOG"
+FX="scratch/fixtures/F"
+if [ -e "$FX" ]; then FX_OLD="scratch/fixtures/F-before-$P"; mv "$FX" "$FX_OLD"; echo "kept previous fixture as $FX_OLD" >> "$LOG"; fi
+uv run python -m harness.fixture "$FX" >> "$LOG" 2>&1
+uv run python -m harness.snapshot take "$FX" "$FX/snapshot-fixture.json" >> "$LOG" 2>&1
 r() { local name="$1"; shift; local t0=$(date +%s)
-  if timeout 1500 uv run python -m "$@" > "docs/missions/2026-12-07-s2-poc/evidence/$P-$name.out" 2>&1; then st=OK; else st="FAIL($?)"; fi
+  if timeout 2400 nice -n 19 uv run python -m "$@" > "$EV/$P-$name.out" 2>&1; then st=OK; else st="FAIL($?)"; fi
   echo "$(date -u +%FT%TZ) $name $st $(( $(date +%s) - t0 ))s" >> "$LOG"; }
-r s2-n1-light  harness.scenario2 $P-s2-n1-light native light
-r s2-n2-light  harness.scenario2 $P-s2-n2-light native light
-r s2-a-light   harness.scenario2 $P-s2-a-light addon light
-r s2-n-dark    harness.scenario2 $P-s2-n-dark native dark
-r s2-a-dark    harness.scenario2 $P-s2-a-dark addon dark
-r s3-n         harness.scenarios345 3 $P-s3-n native
-r s3-a         harness.scenarios345 3 $P-s3-a addon
-r s4-n         harness.scenarios345 4 $P-s4-n native
-r s4-a         harness.scenarios345 4 $P-s4-a addon
-r s5-n         harness.scenarios345 5 $P-s5-n native
-r s5-a         harness.scenarios345 5 $P-s5-a addon
-r s1-n         harness.scenario1 $P-s1-n native
-r s1-a         harness.scenario1 $P-s1-a addon
-r s6           harness.scenario6 $P-s6
-r s7           harness.scenario7 $P-s7
-r s8-s1-n      harness.scenario1 $P-s8-s1-n native 26.11b1
-r s8-s1-a      harness.scenario1 $P-s8-s1-a addon 26.11b1
-r s8-s2-n      harness.scenario2 $P-s8-s2-n native light 26.11b1
-r s8-s2-a      harness.scenario2 $P-s8-s2-a addon light 26.11b1
-r h6           harness.h6_check $P-h6
-r mx-n-light   harness.matrix $P-mx-n-light native light
-r mx-a-light   harness.matrix $P-mx-a-light addon light
-r mx-n-dark    harness.matrix $P-mx-n-dark native dark
-r mx-a-dark    harness.matrix $P-mx-a-dark addon dark
-r probe        harness.probe_check $P-probe
-# Normal add-on runs must never report a missing probe anchor (only the forced probe check does).
-pf=$(grep -l "probe failed" docs/missions/2026-12-07-s2-poc/evidence/runs/$P-*/anki.log 2>/dev/null | grep -v "/$P-probe/" | wc -l)
-echo "$(date -u +%FT%TZ) probe-failed-in-normal-runs=$pf" >> "$LOG"
+r s3a-n harness.s3a_check "$P-a-n" native
+r s3a-a harness.s3a_check "$P-a-a" addon
+r s3b-n harness.s3b_check "$P-b-n" native
+r s3b-a harness.s3b_check "$P-b-a" addon
+r s3c-n harness.s3c_check "$P-c-n" native
+r s3c-a harness.s3c_check "$P-c-a" addon
+r s3c-c harness.s3c_check "$P-c-c" conflict
+r s3d-fr harness.s3d_check "$P-d-fr" fr
+r s3d-pkg harness.s3d_check "$P-d-pkg" install "$PKG"
+uv run python -c "from harness.launch import stop_xvfb; stop_xvfb()" >> "$LOG" 2>&1 && echo "$(date -u +%FT%TZ) xvfb stopped by recorded PID" >> "$LOG"
+echo "$(date -u +%FT%TZ) xid-after=$(journalctl -k -b | grep -c 'NVRM: Xid')" >> "$LOG"
+bash harness/owner_snapshot.sh "$EV/integrity" "after-$P" >> "$LOG" 2>&1
+for f in "${SNAP[@]}"; do
+  if diff -q "$EV/integrity/before-$P-$f.txt" "$EV/integrity/after-$P-$f.txt" > /dev/null; then echo "$f identical"; else echo "$f DIFFERS"; fi
+done > "$EV/integrity/owner-snapshot-diff-$P.txt" 2>&1
+echo "$(date -u +%FT%TZ) owner snapshot after: $(grep -c identical "$EV/integrity/owner-snapshot-diff-$P.txt")/${#SNAP[@]} identical" >> "$LOG"
+uv run python -m harness.final_summary "$EV" "$P" "$PKG" "$EV/$P-summary.json" >> "$LOG" 2>&1; rc=$?
+echo "$(date -u +%FT%TZ) summary exit=$rc" >> "$LOG"
 echo "$(date -u +%FT%TZ) end" >> "$LOG"

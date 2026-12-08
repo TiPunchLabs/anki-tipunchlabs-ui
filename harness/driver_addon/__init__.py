@@ -227,6 +227,16 @@ def _window_text(title: str) -> dict:
     return {"found": len(found), "text": found[0].text() if found and hasattr(found[0], "text") else None}
 
 
+def _install_package(path: str) -> dict:
+    """Test-only: install an .ankiaddon through AddonManager.install, the call Tools > Add-ons > Install from file
+    makes for each chosen file (without its file dialog); active after a restart, like the native flow."""
+    res = mw.addonManager.install(path)
+    return {
+        "type": type(res).__name__,
+        **{k: getattr(res, k) for k in ("name", "conflicts", "compatible", "errmsg") if hasattr(res, k)},
+    }
+
+
 def _handle(cmd: dict) -> dict:
     op = cmd["op"]
     if op == "state":
@@ -261,6 +271,8 @@ def _handle(cmd: dict) -> dict:
         return _oracle()
     if op == "trigger_menu":
         return _trigger_menu(str(cmd["text"]))
+    if op == "install_package":
+        return _install_package(str(cmd["path"]))
     if op == "window_text":
         return _window_text(str(cmd["title"]))
     return {"error": f"unknown op {op}"}

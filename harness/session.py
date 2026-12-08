@@ -34,6 +34,7 @@ class Session:
         size: tuple[int, int] = (1280, 800),
         reuse_base: Path | None = None,
         driver: bool = False,
+        lang: str = "en_US",
     ) -> None:
         self.run = run
         self.out = RUNS_EVIDENCE / run
@@ -41,7 +42,7 @@ class Session:
         launch.start_xvfb()
         if driver:
             addons = {**(addons or {}), "amu_s2_driver": DRIVER_SRC}
-        self.base = reuse_base or basemod.make_base(run, fixture, addons, theme)
+        self.base = reuse_base or basemod.make_base(run, fixture, addons, theme, lang)
         self.driver_dir = (self.out / "driver") if driver else None
         if self.driver_dir:
             self.driver_dir.mkdir(exist_ok=True)

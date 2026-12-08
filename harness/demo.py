@@ -1,9 +1,11 @@
-"""Owner demo: open a disposable Anki 26.09.5 with the POC add-on and fixture F on the laptop screen.
+"""Owner demo: open a disposable Anki 26.09.5 with the MVP add-on and a demo collection on the laptop screen.
 
 The instance lives entirely under scratch/ (own ANKI_BASE, own XDG dirs, unique single-instance key),
 goes through the same launch preflight as the S2 harness, forces software rendering (Mesa GLX/EGL, lavapipe, Chromium --disable-gpu),
 and is the only process this script ever signals (by its recorded PID).
-Usage: uv run python -m harness.demo [--dry-run] [--theme light|dark]
+The demo collection is fixture F built for today (scratch/fixtures/demo-<date>), so "today" and the 7-day
+indicators show answers; Anki's interface is in French by default (--lang en for English).
+Usage: uv run python -m harness.demo [--dry-run] [--theme light|dark] [--lang fr|en]
 """
 
 from __future__ import annotations
@@ -27,7 +29,7 @@ from harness.software_gl import SOFTWARE_ENV
 VERSION = "26.09.5"
 MONITOR = "eDP-1"
 ADDON_NAME = "anki_modern_ui"
-FIXTURE_F = FIXTURES / "F"
+LANGS = {"fr": "fr_FR", "en": "en_US"}
 RUNS_ROOT = SCRATCH / "demo-runs"
 ENV_PASSTHROUGH = ("HOME", "USER", "LOGNAME", "PATH", "SHELL", "XAUTHORITY", "XDG_RUNTIME_DIR")
 
@@ -179,6 +181,7 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--dry-run", action="store_true", help="preflight and print the launch, start nothing")
     ap.add_argument("--theme", choices=sorted(basemod.THEMES), default="light")
+    ap.add_argument("--lang", choices=sorted(LANGS), default="fr", help="Anki's interface language (default fr)")
     args = ap.parse_args(argv)
 
     display = os.environ.get("DISPLAY", "")
@@ -191,16 +194,19 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Monitor {MONITOR} not found in `xrandr --listmonitors`:\n{xrandr.stdout}", file=sys.stderr)
         return 2
 
-    if not (FIXTURE_F / "collection.anki2").is_file():
+    demo_fixture = FIXTURES / ("demo-" + time.strftime("%Y%m%d"))
+    if not (demo_fixture / "collection.anki2").is_file():
         from harness import fixture
 
-        print(f"Building fixture F in {FIXTURE_F} (one time)...")
-        fixture.build(FIXTURE_F)
+        print(f"Building today's demo collection in {demo_fixture} (once a day, about a minute)...")
+        fixture.build(demo_fixture)
 
     run = "demo-" + time.strftime("%Y%m%d-%H%M%S")
     run_dir = RUNS_ROOT / run
     run_dir.mkdir(parents=True)
-    base = basemod.make_base(run, FIXTURE_F / "collection.anki2", {ADDON_NAME: ADDON_SRC}, theme=args.theme)
+    base = basemod.make_base(
+        run, demo_fixture / "collection.anki2", {ADDON_NAME: ADDON_SRC}, theme=args.theme, lang=LANGS[args.lang]
+    )
     key = basemod.new_key(run)
     allowed = {VERSION: ANKI_BINARIES[VERSION]}
     checks, cmd = run_preflight(
@@ -225,6 +231,8 @@ def main(argv: list[str] | None = None) -> int:
         "run": run,
         "command": cmd,
         "monitor": MONITOR,
+        "lang": LANGS[args.lang],
+        "fixture": str(demo_fixture),
         "monitor_geometry": list(geom),
         "env": {k: v for k, v in env.items() if k not in ("HOME", "PATH", "USER", "LOGNAME", "SHELL", "XAUTHORITY")},
         "other_anki_processes": owners,
