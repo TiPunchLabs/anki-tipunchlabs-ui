@@ -1,4 +1,4 @@
-Anki Modern UI (POC). Each feature can be switched off independently; the screen returns to native
+Anki Modern UI. Each feature can be switched off independently; the screen returns to native
 after a refresh (the add-on refreshes the main window when this configuration is saved).
 Version: Tools > "Anki Modern UI: about" shows this add-on's version and the running Anki version.
 

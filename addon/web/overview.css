@@ -4,12 +4,14 @@
    ---- anki-selectors (26.09.5): center, h3, table, tr, td, b, .new-count, .learn-count, .review-count,
         .bury-count, #study, .descfont ----
    ---- important-budget: 4 (#study fill and colour over the generic button rule, hover) ---- */
-/* S3c (S3a R7): the block is centred in the view instead of anchored near the top, so the space is shared
-   above and below it rather than left as one band under it. */
+/* S3c (S3a R7): the block is centred in the view. S3d (V8): its vertical rhythm follows the view height
+   (title, tiles, figures, gaps and the action scale with vh, clamped), so that at 1280x800 and 1920x1080 no
+   empty band above, between or below the blocks exceeds a quarter of the view. */
 body > center {
   display: flex;
   flex-direction: column;
   justify-content: center;
+  gap: clamp(20px, 5vh, 56px);
   box-sizing: border-box;
   max-width: calc(var(--amu-measure) + 2 * var(--amu-gutter));
   min-height: calc(100vh - 60px); /* native overview body margin: 30px all round (css/overview.css, 26.09.5) */
@@ -18,14 +20,16 @@ body > center {
   text-align: start;
 }
 h3 {
-  margin: 0 0 28px;
-  font-size: var(--amu-fs-title);
+  margin: 0;
+  font-size: clamp(var(--amu-fs-title), 8vh, 5.5rem);
   line-height: 0.95;
   font-weight: 500;
   letter-spacing: 0.01em;
   text-transform: uppercase;
   color: var(--amu-text);
 }
+/* no description: Overview._desc returns a bare "<p>" (26.09.5), an empty flex item that would add a gap */
+body > center > p { display: none; }
 body > center > table {
   display: block;
   width: 100%;
@@ -35,10 +39,11 @@ body > center > table {
 body > center > table > tbody { display: block; width: 100%; }
 body > center > table > tbody > tr {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: end;
-  gap: 28px;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: clamp(20px, 5vh, 56px);
 }
+body > center > table > tbody > tr > td:first-child { justify-self: stretch; }
 body > center > table > tbody > tr > td { display: block; width: auto; padding: 0; text-align: start; }
 /* the three counts: one tile each */
 body > center > table table { display: block; border-spacing: 0; width: 100%; }
@@ -49,8 +54,11 @@ body > center > table table > tbody {
 }
 body > center > table table tr {
   display: flex;
-  flex-direction: column-reverse;
+  flex-direction: column;
+  justify-content: space-between;
   gap: 12px;
+  min-height: clamp(120px, 30vh, 320px);
+  box-sizing: border-box;
   padding: var(--amu-tile-pad);
   background: var(--amu-card);
   border: 1px solid var(--amu-line-18);
@@ -65,7 +73,7 @@ body > center > table table td {
 }
 body > center > table table td b {
   font-family: var(--amu-font-sans);
-  font-size: var(--amu-fs-figure);
+  font-size: clamp(var(--amu-fs-figure), 9vh, 6rem);
   font-weight: 500;
   letter-spacing: 0;
   line-height: 1;
@@ -73,7 +81,7 @@ body > center > table table td b {
 }
 /* primary action: lime fill (V5), on-accent text; focus ring offset outside the fill */
 #study {
-  min-height: 56px;
+  min-height: clamp(56px, 8vh, 80px);
   padding: 0 40px;
   font-size: 12px;
   font-weight: 500;
@@ -83,8 +91,10 @@ body > center > table table td b {
 }
 #study:hover { background: var(--amu-accent-hover) !important; }
 .descfont {
+  align-self: flex-start;
   max-width: 62ch;
-  margin-top: 28px;
+  margin: 0;
+  text-align: start;
   padding: 0;
   font-weight: var(--amu-body-weight);
   line-height: 1.55;

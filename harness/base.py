@@ -22,7 +22,7 @@ def new_key(run: str) -> str:
     return f"amu-s2-{run}-{secrets.token_hex(4)}"
 
 
-def seed_prefs(base: Path, theme: str = "light") -> None:
+def seed_prefs(base: Path, theme: str = "light", lang: str = "en_US") -> None:
     """Write prefs21.db as upstream's e2e launcher does: no first run, no update checks, no sync."""
     meta = {
         "ver": 0,
@@ -32,7 +32,7 @@ def seed_prefs(base: Path, theme: str = "light") -> None:
         "lastMsg": 0,
         "suppressUpdate": True,
         "firstRun": False,
-        "defaultLang": "en_US",
+        "defaultLang": lang,
         "check_for_updates": False,
         "check_for_addon_updates": False,
         "theme": THEMES[theme],
@@ -65,13 +65,14 @@ def make_base(
     fixture: Path | None,
     addons: dict[str, Path] | None = None,
     theme: str = "light",
+    lang: str = "en_US",
 ) -> Path:
     """Create `scratch/s2-bases/<run>` with seeded prefs, software GL, fixture copy and add-on copies."""
     base = BASES_ROOT / run
     if base.exists():
         raise FileExistsError(f"base {base} already exists; runs are never reused")
     (base / PROFILE).mkdir(parents=True)
-    seed_prefs(base, theme)
+    seed_prefs(base, theme, lang)
     (base / "gldriver6").write_text("software")
     if fixture is not None:
         shutil.copy2(fixture, base / PROFILE / "collection.anki2")

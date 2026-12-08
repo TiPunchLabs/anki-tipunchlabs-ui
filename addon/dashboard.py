@@ -16,6 +16,8 @@ from .data.indicators import Extras
 
 EXTRAS_ID = "amu-extras"
 EXTRAS_KEYS = ("activity", "retention", "estimate", "mature")
+# Labels that are the add-on's own strings (i18n.py); the others come from Anki's translations.
+OWN_LABELS = ("title", "card_title", "decks", "to_study", "cards", "minutes", "activity", "retention", "estimate", "mature")
 
 
 @dataclass(frozen=True)

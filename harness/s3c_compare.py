@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-MAX_BAND = 0.25  # V8: no empty vertical gap above a quarter of the deck-screen view
+MAX_BAND = 0.25  # V8: no empty vertical gap above a quarter of the view (deck screen and, since S3d, overview)
 RENDER_BUDGET_MS = 50.0
 EXTRAS_BUDGET_MS = 300.0
 STUDIED = re.compile(r"Studied (\d+) cards? in ([\d.]+) (minutes|seconds|hours)")
@@ -92,16 +92,23 @@ def screens(n: dict[str, Any], a: dict[str, Any]) -> dict[str, Any]:
                 problems.append(key)
         else:
             nat = n.get("screens", {}).get(key, {})
+            gap = p.get("max_gap")
+            band_ok = gap is not None and gap <= MAX_BAND * p["vh"]
             rows.append(
                 {
                     "screen": key,
                     "top": p["top"],
                     "below": p["below"],
+                    "max_gap": gap,
                     "vh": p["vh"],
+                    "band_ok": band_ok,
                     "native_top": nat.get("top"),
                     "native_below": nat.get("below"),
+                    "native_max_gap": nat.get("max_gap"),
                 }
             )
+            if not band_ok:
+                problems.append(key)
     return {"ok": bool(rows) and not problems, "problems": problems, "rows": rows}
 
 
