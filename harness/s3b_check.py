@@ -377,6 +377,7 @@ def shortcuts(s: Session, report: dict[str, Any]) -> None:
         to_answer(s)
         press(s, f"{ease} (answer: ease {ease})", str(ease), _answered(ease), log)
         wait_question(s)
+    focus_card_area(s)  # after Again the next card may be a type-in card whose focused input would take the `d`
     press(s, "d (decks)", "d", lambda b, a: a["state"] == "deckBrowser", log)
     report["shortcuts_ok"] = all(i["ok"] for i in log)
     report["shortcuts_not_driven"] = {
