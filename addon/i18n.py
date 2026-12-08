@@ -1,0 +1,77 @@
+"""The add-on's own strings in English and French, chosen from Anki's interface language (fallback English).
+
+Native Anki strings are never translated here: main.py takes them from Anki's own `tr`. Terms follow Anki's
+French interface (« paquet », « carte », « mûre »). The page title is the add-on's own: Anki's `actions_decks`
+reads « Cartes » in French (26.09.5), which would mislabel a list of decks.
+"""
+
+from __future__ import annotations
+
+STRINGS: dict[str, dict[str, str]] = {
+    "en": {
+        "title": "Decks",
+        "card_title": "My decks",
+        "decks": "decks",
+        "to_study": "to study today",
+        "cards": "cards",
+        "minutes": "min",
+        "activity": "Reviews · 7 d",
+        "retention": "True retention · 7 d",
+        "estimate": "Session ≈ estimate",
+        "mature": "Mature · interval ≥ 21 d",
+        "menu_about": "Anki Modern UI: about",
+        "about_anki": "Anki {anki} (tested range 26.09.x: {tested})",
+        "about_active": "Active features: {active}",
+        "about_conflicts": "Conflicting add-ons enabled: {names}",
+        "about_stepped_back": "Stepped back for them: {features}",
+        "yes": "yes",
+        "no": "no",
+        "none": "none",
+        "notice": "Anki Modern UI: {names} is enabled.",
+        "notice_step_back": " The Modern UI deck screen steps back; the theme and the reviewer stay on.",
+    },
+    "fr": {
+        "title": "Paquets",
+        "card_title": "Mes paquets",
+        "decks": "paquets",
+        "to_study": "à étudier aujourd'hui",
+        "cards": "cartes",
+        "minutes": "min",
+        "activity": "Révisions · 7 j",
+        "retention": "Rétention réelle · 7 j",
+        "estimate": "Séance ≈ estimation",
+        "mature": "Mûres · intervalle ≥ 21 j",
+        "menu_about": "Anki Modern UI : à propos",
+        "about_anki": "Anki {anki} (versions testées 26.09.x : {tested})",
+        "about_active": "Fonctions actives : {active}",
+        "about_conflicts": "Modules en conflit activés : {names}",
+        "about_stepped_back": "Mis en retrait pour eux : {features}",
+        "yes": "oui",
+        "no": "non",
+        "none": "aucune",
+        "notice": "Anki Modern UI : {names} est activé.",
+        "notice_step_back": " L'écran des paquets de Modern UI se met en retrait ; le thème et l'écran de révision restent actifs.",
+    },
+}
+
+
+def lang_of(code: str | None) -> str:
+    """'fr' for any French locale code (fr, fr_FR, fr-CA…), 'en' otherwise."""
+    return "fr" if (code or "").lower().replace("-", "_").split("_")[0] == "fr" else "en"
+
+
+def current() -> str:
+    """Language of the running Anki's interface."""
+    try:
+        from anki import lang
+
+        return lang_of(lang.current_lang)
+    except ImportError:
+        return "en"
+
+
+def t(key: str, lang: str | None = None, **values: object) -> str:
+    """One string in `lang` (default: Anki's interface language), formatted with `values`."""
+    table = STRINGS.get(lang or current(), STRINGS["en"])
+    text = table.get(key, STRINGS["en"][key])
+    return text.format(**values) if values else text

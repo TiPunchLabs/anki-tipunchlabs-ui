@@ -19,7 +19,7 @@ from aqt.toolbar import TopToolbar
 from aqt.utils import showInfo, tooltip, tr
 from aqt.webview import WebContent
 
-from . import compat, dashboard, features, ground
+from . import compat, dashboard, features, ground, i18n
 from .data import adapters, indicators
 
 PROBE_PREFIX = "amu:probe:"
@@ -70,6 +70,7 @@ class Controller:
         """Register web exports and hooks according to the current state."""
         mw.addonManager.setWebExports(self.module, r"web/.*\.(css|js|woff2)$")
         mw.addonManager.setConfigUpdatedAction(self.module, self.on_config_updated)
+        mw.addonManager.set_config_help_action(self.module, self.config_help)
         self.log(
             f"version={self.caps.version} tested={self.caps.in_tested_range} allowed={sorted(self.caps.allowed)}"
             f" missing={self.caps.missing_hooks} conflicts={self.caps.conflicts}"
@@ -124,10 +125,8 @@ class Controller:
         self.log(f"conflicts={self.caps.conflicts} stepped_back={self.caps.stepped_back} notice={bool(new)}")
         if not new:
             return
-        steps = (
-            " The Modern UI deck screen steps back; the theme and the reviewer stay on." if self.caps.stepped_back else ""
-        )
-        tooltip(f"Anki Modern UI: {', '.join(new)} is enabled.{steps}", period=8000)
+        steps = i18n.t("notice_step_back") if self.caps.stepped_back else ""
+        tooltip(i18n.t("notice", names=", ".join(new)) + steps, period=8000)
         conf["notices_shown"] = shown + new
         mw.addonManager.writeConfig(self.module, conf)
 
@@ -139,20 +138,30 @@ class Controller:
             version = str(manifest.get("human_version", "unknown"))
         except (OSError, ValueError):
             version = "unknown"
-        active = ", ".join(f.name for f in self.active()) or "none"
+        active = ", ".join(f.name for f in self.active()) or i18n.t("none")
+        tested = i18n.t("yes" if self.caps.in_tested_range else "no")
         lines = [
             f"Anki Modern UI {version}",
-            f"Anki {aqt.appVersion} (tested range 26.09.x: {'yes' if self.caps.in_tested_range else 'no'})",
-            f"Active features: {active}",
+            i18n.t("about_anki", anki=aqt.appVersion, tested=tested),
+            i18n.t("about_active", active=active),
         ]
         if self.caps.conflicts:
-            lines.append(f"Conflicting add-ons enabled: {', '.join(self.caps.conflicts)}")
+            lines.append(i18n.t("about_conflicts", names=", ".join(self.caps.conflicts)))
         if self.caps.stepped_back:
-            lines.append(f"Stepped back for them: {', '.join(self.caps.stepped_back)}")
+            lines.append(i18n.t("about_stepped_back", features=", ".join(self.caps.stepped_back)))
         return "\n".join(lines)
 
+    def config_help(self) -> str:
+        """The config dialog's help in Anki's interface language (config.fr.md for French, config.md otherwise)."""
+        folder = Path(__file__).parent
+        path = folder / "config.fr.md" if i18n.current() == "fr" else folder / "config.md"
+        try:
+            return path.read_text(encoding="utf-8")
+        except OSError:
+            return ""
+
     def _add_about_action(self) -> None:
-        action = QAction("Anki Modern UI: about", mw)
+        action = QAction(i18n.t("menu_about"), mw)
         qconnect(action.triggered, lambda: showInfo(self.about_text(), title="Anki Modern UI"))
         mw.form.menuTools.addAction(action)
 
@@ -285,18 +294,19 @@ class Controller:
         return out
 
     def labels(self) -> dashboard.Labels:
-        """Anki's own translations where one exists."""
+        """Anki's own translations where one exists; the add-on's own strings in Anki's interface language."""
+        own = {k: i18n.t(k) for k in dashboard.OWN_LABELS}
         try:
-            return dashboard.Labels(
-                title=tr.actions_decks(),
-                due=tr.decks_review_header(),
-                new=tr.actions_new(),
-                learning=tr.decks_learn_header(),
-                studied=tr.statistics_today_title(),
-                study=tr.decks_study(),
-            )
+            native = {
+                "due": tr.decks_review_header(),
+                "new": tr.actions_new(),
+                "learning": tr.decks_learn_header(),
+                "studied": tr.statistics_today_title(),
+                "study": tr.decks_study(),
+            }
         except AttributeError:
-            return dashboard.Labels()
+            native = {}
+        return dashboard.Labels(**own, **native)
 
     def _query_extras(self, want: set[str], due: int, tops: list[tuple[int, str]], labels: dashboard.Labels) -> None:
         """Compute the pulled indicators off the UI thread; drop stale results (a newer render)."""
