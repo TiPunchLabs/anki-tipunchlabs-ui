@@ -31,6 +31,8 @@ EXTRA_SWITCHES = {
     "indicator_session_estimate": "estimate",
     "indicator_mature_per_deck": "mature",
 }
+HEATMAP_SWITCH = "dashboard_heatmap"  # S4b calendar heatmap, computed with the indicators (same budget)
+STEP_BACK_NOTICES = {"deck_screen": "notice_step_back", "heatmap": "notice_step_back_heatmap"}
 RENDER_BUDGET_MS = 50.0  # main-thread work the deck screen adds to a render (fixture F)
 EXTRAS_BUDGET_MS = 300.0  # background query of the pulled indicators (fixture F)
 
@@ -132,7 +134,7 @@ class Controller:
         self.log(f"conflicts={self.caps.conflicts} stepped_back={self.caps.stepped_back} notice={bool(new)}")
         if not new:
             return
-        steps = i18n.t("notice_step_back") if self.caps.stepped_back else ""
+        steps = "".join(i18n.t(STEP_BACK_NOTICES[f]) for f in self.caps.stepped_back if f in STEP_BACK_NOTICES)
         tooltip(i18n.t("notice", names=", ".join(new)) + steps, period=8000)
         conf["notices_shown"] = shown + new
         mw.addonManager.writeConfig(self.module, conf)
@@ -145,7 +147,8 @@ class Controller:
             version = str(manifest.get("human_version", "unknown"))
         except (OSError, ValueError):
             version = "unknown"
-        active = ", ".join([f.name for f in self.active()] + sorted(self.review.on)) or i18n.t("none")
+        heat = ["heatmap"] if self._heatmap_on(self.config()) else []
+        active = ", ".join([f.name for f in self.active()] + heat + sorted(self.review.on)) or i18n.t("none")
         tested = i18n.t("yes" if self.caps.in_tested_range else "no")
         lines = [
             f"Anki Modern UI {version}",
@@ -214,6 +217,10 @@ class Controller:
     def _is_active(self, name: str) -> bool:
         return name in {f.name for f in self.active()}
 
+    def _heatmap_on(self, conf: dict[str, Any]) -> bool:
+        """The heatmap is a deck-screen block: its own switch, and not stepped back for Review Heatmap."""
+        return self._is_active("deck_screen") and bool(conf.get(HEATMAP_SWITCH, True)) and "heatmap" in self.caps.allowed
+
     def on_state_change(self, new_state: str, _old_state: str) -> None:
         """Keep the toolbar's current-screen marker in step with the main window (theme feature only);
         outside review the toolbar returns to the theme ground (R8)."""
@@ -271,10 +278,13 @@ class Controller:
         content.tree = dashboard.caption(labels) + content.tree
         content.stats += dashboard.stats(fig, labels, tiles=conf.get("deck_screen_today_block", True))
         content.stats += dashboard.extras_placeholder(want, labels)
+        heat = self._heatmap_on(conf)
+        if heat:
+            content.stats += dashboard.heatmap_placeholder(labels)
         self.timings["render_main_ms"] = round((time.perf_counter() - t0) * 1000, 2)
         self.timings["render_budget_ms"] = RENDER_BUDGET_MS
-        if want:
-            self._query_extras(set(want), new + learn + review, tops, labels)
+        if want or heat:
+            self._query_extras(set(want) | ({"heatmap"} if heat else set()), new + learn + review, tops, labels)
 
     @classmethod
     def study_target(cls, tree: Any, current: int) -> tuple[int, str | None]:
@@ -318,32 +328,42 @@ class Controller:
         return dashboard.Labels(**own, **native)
 
     def _query_extras(self, want: set[str], due: int, tops: list[tuple[int, str]], labels: dashboard.Labels) -> None:
-        """Compute the pulled indicators off the UI thread; drop stale results (a newer render)."""
+        """Compute the pulled indicators and the heatmap off the UI thread (the heatmap's HTML too); drop stale
+        results (a newer render)."""
         self.dash_gen += 1
         gen = self.dash_gen
         order = [k for k in dashboard.EXTRAS_KEYS if k in want]
+        heat = "heatmap" in want
 
-        def op(col: Any) -> indicators.Extras:
+        def op(col: Any) -> tuple[indicators.Extras, str]:
             t0 = time.perf_counter()
             ex = indicators.compute(col, want, due, tops)
+            block = dashboard.heatmap(ex.heatmap, labels) if heat else ""
             ex.timings_ms["total"] = round((time.perf_counter() - t0) * 1000, 2)
-            return ex
+            return ex, block
 
-        def fill(block: str) -> None:
+        def fill(block: str, block_id: str) -> None:
             if gen != self.dash_gen or mw.col is None or mw.state != "deckBrowser":
                 return
-            mw.deckBrowser.web.eval(dashboard.replace_js(block))
+            mw.deckBrowser.web.eval(dashboard.replace_js(block, block_id))
 
-        def success(ex: indicators.Extras) -> None:
+        def success(res: tuple[indicators.Extras, str]) -> None:
+            ex, heat_block = res
             self.timings["extras_ms"] = ex.timings_ms
             self.timings["extras_budget_ms"] = EXTRAS_BUDGET_MS
             if ex.timings_ms.get("total", 0) > EXTRAS_BUDGET_MS:
                 self.log(f"indicators over budget: {ex.timings_ms}")
-            fill(dashboard.extras(ex, order, labels))
+            if order:
+                fill(dashboard.extras(ex, order, labels), dashboard.EXTRAS_ID)
+            if heat:
+                fill(heat_block, dashboard.HEATMAP_ID)
 
         def failure(exc: Exception) -> None:
             self.log(f"indicators failed: {exc!r}")
-            fill(dashboard.extras(None, order, labels, failed=True))
+            if order:
+                fill(dashboard.extras(None, order, labels, failed=True), dashboard.EXTRAS_ID)
+            if heat:
+                fill(dashboard.heatmap(None, labels, failed=True), dashboard.HEATMAP_ID)
 
         QueryOp(parent=mw, op=op, success=success).failure(failure).run_in_background()
 

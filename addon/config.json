@@ -9,6 +9,7 @@
   "indicator_retention_7d": true,
   "indicator_session_estimate": true,
   "indicator_mature_per_deck": true,
+  "dashboard_heatmap": true,
   "review_session_progress": true,
   "review_header": true,
   "review_shortcuts_help": true,

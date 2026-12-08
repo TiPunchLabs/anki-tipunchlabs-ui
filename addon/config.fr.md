@@ -11,6 +11,9 @@ Version : Outils > « Anki Modern UI : à propos » affiche la version du module
 - `indicator_retention_7d` : rétention réelle sur ces 7 jours, comptée comme dans les statistiques d'Anki.
 - `indicator_session_estimate` : durée de séance estimée = cartes dues maintenant × secondes par carte récentes.
 - `indicator_mature_per_deck` : part des cartes mûres (intervalle de 21 jours ou plus), par paquet principal.
+- `dashboard_heatmap` : une carte de chaleur des 12 derniers mois sur l'écran des paquets (réponses par jour,
+  comptées comme la bande des 7 jours et le graphique Révisions d'Anki). Calculée en arrière-plan avec les
+  indicateurs. Se met seule en retrait quand le module Review Heatmap est activé.
 - `review_session_progress` : écran de révision, barre d'outils : cartes répondues depuis l'ouverture de l'écran de
   révision / ce nombre plus les cartes encore en file (comptes d'Anki), avec une fine barre.
 - `review_header` : écran de révision, barre d'outils : le paquet de la carte en cours et les comptes d'Anki

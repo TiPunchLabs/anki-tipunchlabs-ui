@@ -9,15 +9,34 @@ web/dashboard.css orders the blocks. All figures come from data/adapters.py and 
 from __future__ import annotations
 
 import json
+import math
 from dataclasses import dataclass
 from html import escape
 
-from .data.indicators import Extras
+from .data.indicators import Extras, Heatmap
 
 EXTRAS_ID = "amu-extras"
 EXTRAS_KEYS = ("activity", "retention", "estimate", "mature")
+HEATMAP_ID = "amu-heatmap"
+HEATMAP_LEVELS = 4
 # Labels that are the add-on's own strings (i18n.py); the others come from Anki's translations.
-OWN_LABELS = ("title", "card_title", "decks", "to_study", "cards", "minutes", "activity", "retention", "estimate", "mature")
+OWN_LABELS = (
+    "title",
+    "card_title",
+    "decks",
+    "to_study",
+    "cards",
+    "minutes",
+    "activity",
+    "retention",
+    "estimate",
+    "mature",
+    "heatmap",
+    "heatmap_summary",
+    "heatmap_less",
+    "heatmap_more",
+    "heatmap_months",
+)
 
 
 @dataclass(frozen=True)
@@ -53,6 +72,11 @@ class Labels:
     retention: str = "True retention · 7 d"
     estimate: str = "Session ≈ estimate"
     mature: str = "Mature · interval ≥ 21 d"
+    heatmap: str = "Reviews · 12 months"
+    heatmap_summary: str = "{total} reviews · {active} active days"
+    heatmap_less: str = "Less"
+    heatmap_more: str = "More"
+    heatmap_months: str = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec"
     none: str = "—"
 
 
@@ -171,9 +195,68 @@ def extras(ex: Extras | None, want: list[str], labels: Labels = Labels(), failed
     )
 
 
-def replace_js(block: str) -> str:
-    """JS that swaps the placeholder for the computed block (the page is the deck browser)."""
+def replace_js(block: str, block_id: str = EXTRAS_ID) -> str:
+    """JS that swaps a placeholder for its computed block (the page is the deck browser)."""
     return (
-        f"(() => {{ const e = document.getElementById({json.dumps(EXTRAS_ID)});"
+        f"(() => {{ const e = document.getElementById({json.dumps(block_id)});"
         f" if (e) e.outerHTML = {json.dumps(block)}; }})();"
+    )
+
+
+def heat_level(n: int, peak: int) -> int:
+    """0 for a day without answers, else 1..HEATMAP_LEVELS by share of the busiest day."""
+    return 0 if n <= 0 or peak <= 0 else min(HEATMAP_LEVELS, math.ceil(HEATMAP_LEVELS * n / peak))
+
+
+def _heat_head(labels: Labels, summary: str) -> str:
+    return (
+        f'<div class="amu-heatmap__head"><span class="amu-tile__label">{escape(labels.heatmap)}</span>'
+        f'<span class="amu-heatmap__sum">{escape(summary)}</span></div>'
+    )
+
+
+def heatmap_placeholder(labels: Labels = Labels()) -> str:
+    """Shown while the background query runs: title and an empty grid of the final height."""
+    return (
+        f'<section id="{HEATMAP_ID}" class="amu-heatmap" data-amu-ready="0">{_heat_head(labels, "…")}'
+        '<div class="amu-heatmap__body"></div></section>'
+    )
+
+
+def heatmap(hm: Heatmap | None, labels: Labels = Labels(), failed: bool = False) -> str:
+    """Calendar heatmap: one column per week (Monday first), one cell per day, today last; month names over
+    the column holding each month's 1st; a legend. Counts and dates stay in data attributes for the probes."""
+    if hm is None or failed:
+        return (
+            f'<section id="{HEATMAP_ID}" class="amu-heatmap" data-amu-ready="1" data-amu-state="error">'
+            f'{_heat_head(labels, labels.none)}<div class="amu-heatmap__body"></div></section>'
+        )
+    days = hm.days
+    peak = max(hm.counts, default=0)
+    total, active = sum(hm.counts), sum(1 for n in hm.counts if n)
+    summary = labels.heatmap_summary.format(total=total, active=active)
+    month_names = labels.heatmap_months.split()
+    pad = days[0].weekday() if days else 0
+    months = "".join(
+        f'<span class="amu-heatmap__month" style="grid-column:{(i + pad) // 7 + 1}">{escape(month_names[d.month - 1])}</span>'
+        for i, d in enumerate(days)
+        if d.day == 1 and len(month_names) == 12
+    )
+    lead = '<i class="amu-heatmap__pad"></i>' * pad
+    cells = "".join(
+        f'<i class="amu-heatmap__day" data-level="{heat_level(n, peak)}" title="{d.isoformat()} · {n}"></i>'
+        for d, n in zip(days, hm.counts, strict=True)
+    )
+    weeks = (len(days) + pad + 6) // 7
+    legend = "".join(f'<i class="amu-heatmap__day" data-level="{k}"></i>' for k in range(HEATMAP_LEVELS + 1))
+    payload = escape(json.dumps({"first": hm.first.isoformat(), "counts": hm.counts}, separators=(",", ":")), quote=True)
+    return (
+        f'<section id="{HEATMAP_ID}" class="amu-heatmap" data-amu-ready="1" data-amu-state="ok" data-values="{payload}">'
+        f"{_heat_head(labels, summary)}"
+        f'<div class="amu-heatmap__body" style="--amu-weeks:{weeks}">'
+        f'<div class="amu-heatmap__months">{months}</div>'
+        f'<div class="amu-heatmap__grid" role="img" aria-label="{escape(labels.heatmap)}: {escape(summary)}">'
+        f"{lead}{cells}</div></div>"
+        f'<div class="amu-heatmap__legend"><span>{escape(labels.heatmap_less)}</span>{legend}'
+        f"<span>{escape(labels.heatmap_more)}</span></div></section>"
     )
