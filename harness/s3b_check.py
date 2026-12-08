@@ -33,7 +33,7 @@ from harness.session import Session
 
 SIZES = ((1280, 800), (1920, 1080))
 NOTE_TYPES = 6
-MAX_STEPS = 24
+MAX_STEPS = 80  # the queue order of a fixture rebuilt at another hour can put a note type late (s4b2: none in 24)
 THEME_INDEX = {"light": 1, "dark": 2}
 EQUAL_VIEWPORT_H = 600
 CARD_JS = """(() => { const r = getComputedStyle(document.documentElement), qa = document.getElementById('qa');
