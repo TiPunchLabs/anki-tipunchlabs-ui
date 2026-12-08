@@ -1,6 +1,7 @@
 """Reproducible `.ankiaddon` build from a git commit (default HEAD): the tracked files under addon/ only.
 
-Same commit -> same bytes: members sorted, fixed timestamp (the commit time), fixed permissions, fixed
+Same add-on content -> same bytes: members sorted, fixed timestamp (the time of the last commit that touched
+addon/, so harness-only and merge commits keep the sha256), fixed permissions, fixed
 compression level, no directory entries, no extra fields. Tests, harness, prototype and scratch are never part of
 the package because only addon/ is read, and only from git (a dirty tree or __pycache__ cannot leak in).
 Usage: uv run python scripts/build_ankiaddon.py [--ref HEAD] [--out dist]
@@ -34,7 +35,7 @@ def members(ref: str) -> list[str]:
 def build(ref: str, out_dir: Path) -> tuple[Path, str]:
     """Write the package for `ref`; return its path and sha256."""
     commit = git("rev-parse", ref).decode().strip()
-    epoch = int(git("show", "-s", "--format=%ct", commit).decode().strip())
+    epoch = int(git("log", "-1", "--format=%ct", commit, "--", SRC).decode().strip())
     stamp = max(time.gmtime(epoch)[:6], (1980, 1, 1, 0, 0, 0))
     manifest = json.loads(git("show", f"{commit}:{SRC}/manifest.json"))
     out_dir.mkdir(parents=True, exist_ok=True)

@@ -59,11 +59,41 @@ def normalized(n: dict[str, Any] | None, a: dict[str, Any] | None, runs: Path, p
     return {"ok": not diff, "differences": len(diff), "first": diff[:5]}
 
 
+THEME_SHEETS = {"toolbar": "toolbar.css", "overview": "overview.css", "bottom": "theme.css"}
+
+
+def check_s3a(n: dict[str, Any], a: dict[str, Any]) -> dict[str, Any]:
+    """S3a theme and its kill switch, on the screens the theme feature owns (toolbar everywhere, overview page and
+    its bottom bar): themed in light and dark; with the theme off, no add-on sheet and the native ground."""
+    problems = []
+    for theme in ("light", "dark"):
+        for screen in ("decks", "overview", "review"):
+            if THEME_SHEETS["toolbar"] not in a[f"{theme}-{screen}"]["toolbar"].get("amuLinks", []):
+                problems.append(f"{theme}-{screen}: toolbar not themed")
+        for role in ("overview", "bottom"):
+            if THEME_SHEETS[role] not in a[f"{theme}-overview"][role].get("amuLinks", []):
+                problems.append(f"{theme}-overview: {role} not themed")
+    owned = [
+        ("decks", "toolbar"),
+        ("overview", "toolbar"),
+        ("review", "toolbar"),
+        ("overview", "overview"),
+        ("overview", "bottom"),
+    ]
+    for screen, role in owned:
+        x, y = n[f"themeoff-{screen}"][role], a[f"themeoff-{screen}"][role]
+        if y.get("amuLinks"):
+            problems.append(f"themeoff-{screen}: {role} still carries {y['amuLinks']}")
+        if x.get("bodyBg") != y.get("bodyBg"):
+            problems.append(f"themeoff-{screen}: {role} ground {y.get('bodyBg')} != native {x.get('bodyBg')}")
+    return {"ok": not problems and bool(a.get("kill_theme")), "problems": problems, "kill_theme": a.get("kill_theme")}
+
+
 def check_s3b(n: dict[str, Any], a: dict[str, Any], runs: Path, p: str) -> dict[str, Any]:
     """S3b comparator; Image Occlusion card-page differences are the named R2 reservation."""
     cards = s3b_compare.compare_cards(n, a, (runs / f"{p}-b-n", runs / f"{p}-b-a"))
     shortcuts, kill, r8 = s3b_compare.compare_shortcuts(n, a), s3b_compare.compare_kill(n, a), s3b_compare.check_ground(a)
-    io = {k: v for k, v in cards["differences"].items() if "t6" in k or "io" in k.lower()}
+    io = {k: v for k, v in cards["differences"].items() if k.split("/")[1:2] == ["Image Occlusion"]}
     other = {k: v for k, v in cards["differences"].items() if k not in io}
     return {
         "ok": shortcuts["all_ok"] and kill["ok"] and r8["ok"] and not other,
@@ -178,6 +208,7 @@ def main(argv: list[str]) -> int:
     res["normalized"] = {
         s: normalized(rep[f"{s}-n"], rep[f"{s}-a"], runs, f"{p}-{s}-n", f"{p}-{s}-a") for s in ("a", "b", "c")
     }
+    res["s3a"] = check_s3a(rep["a-n"], rep["a-a"]) if rep["a-n"] and rep["a-a"] else {"ok": False}
     res["s3b"] = check_s3b(rep["b-n"], rep["b-a"], runs, p) if rep["b-n"] and rep["b-a"] else {"ok": False}
     res["s3c"] = (
         check_s3c(rep["c-n"], rep["c-a"], rep["c-c"]) if all(rep[k] for k in ("c-n", "c-a", "c-c")) else {"ok": False}
@@ -187,7 +218,7 @@ def main(argv: list[str]) -> int:
     res["green"] = (
         all(r["ok"] and r["gl_software"] for r in res["runs"].values())
         and all(v["ok"] for v in res["normalized"].values())
-        and all(res[k]["ok"] for k in ("s3b", "s3c", "s3d_fr", "s3d_install"))
+        and all(res[k]["ok"] for k in ("s3a", "s3b", "s3c", "s3d_fr", "s3d_install"))
     )
     out.write_text(json.dumps(res, indent=2, ensure_ascii=False))
     for k, v in res["runs"].items():
@@ -195,7 +226,7 @@ def main(argv: list[str]) -> int:
     for k, v in res["normalized"].items():
         print(f"normalized s3{k}: ok={v['ok']} differences={v.get('differences')}")
     print(f"s3b: ok={res['s3b']['ok']} r2_io_pages={len(res['s3b'].get('reservation_r2_io_pages', []))}")
-    for k in ("s3c", "s3d_fr", "s3d_install"):
+    for k in ("s3a", "s3c", "s3d_fr", "s3d_install"):
         print(f"{k}: ok={res[k]['ok']} problems={res[k].get('problems')}")
     print(f"GREEN={res['green']}")
     return 0 if res["green"] else 1

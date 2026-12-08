@@ -45,6 +45,10 @@ for f in "${SNAP[@]}"; do
   if diff -q "$EV/integrity/before-$P-$f.txt" "$EV/integrity/after-$P-$f.txt" > /dev/null; then echo "$f identical"; else echo "$f DIFFERS"; fi
 done > "$EV/integrity/owner-snapshot-diff-$P.txt" 2>&1
 echo "$(date -u +%FT%TZ) owner snapshot after: $(grep -c identical "$EV/integrity/owner-snapshot-diff-$P.txt")/${#SNAP[@]} identical" >> "$LOG"
+uv run python -m harness.s3b_compare "$EV/runs/$P-b-n/s3b-report.json" "$EV/runs/$P-b-a/s3b-report.json" \
+  "$EV/$P-s3b-compare.json" >> "$LOG" 2>&1; echo "$(date -u +%FT%TZ) s3b comparator exit=$? (1 expected while the Image Occlusion pages differ, R2)" >> "$LOG"
+uv run python -m harness.s3c_compare "$EV/runs/$P-c-n/s3c-report.json" "$EV/runs/$P-c-a/s3c-report.json" \
+  "$EV/runs/$P-c-c/s3c-report.json" "$EV/$P-s3c-compare.json" >> "$LOG" 2>&1; echo "$(date -u +%FT%TZ) s3c comparator exit=$?" >> "$LOG"
 uv run python -m harness.final_summary "$EV" "$P" "$PKG" "$EV/$P-summary.json" >> "$LOG" 2>&1; rc=$?
 echo "$(date -u +%FT%TZ) summary exit=$rc" >> "$LOG"
 echo "$(date -u +%FT%TZ) end" >> "$LOG"
