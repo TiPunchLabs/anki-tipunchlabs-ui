@@ -19,14 +19,16 @@ from typing import Any
 
 from anki.collection import Collection
 
+from addon import dashboard
 from addon.data import adapters, indicators
 
 SEED = 20261208
 TOPS = 12
 SUBS = 4
+WANT = {"activity", "retention", "estimate", "mature", "heatmap"}  # S4b: the heatmap joins the same background op
 
 
-def build(path: Path, cards: int, revlog: int, seed: int = SEED) -> dict[str, Any]:
+def build(path: Path, cards: int, revlog: int, seed: int = SEED, span_days: int = 730) -> dict[str, Any]:
     """Fresh synthetic collection: Basic notes spread over the decks, card states and a revlog history set by
     SQL in this scratch file only."""
     rng = random.Random(seed)
@@ -55,7 +57,7 @@ def build(path: Path, cards: int, revlog: int, seed: int = SEED) -> dict[str, An
         col.db.executemany("update cards set type = 2, queue = 2, ivl = ?, due = ? where id = ?", rows)
         cids = [c for (c,) in col.db.all("select id from cards")]
         cutoff_ms = col.sched.day_cutoff * 1000
-        span_ms = 730 * 86_400_000
+        span_ms = (span_days - 7) * 86_400_000
         recent = revlog // 50  # about 2 % in the last 7 days (~860 answers a day)
         ids: set[int] = set()
         while len(ids) < revlog - recent:
@@ -75,6 +77,8 @@ def build(path: Path, cards: int, revlog: int, seed: int = SEED) -> dict[str, An
             "cards": col.db.scalar("select count() from cards"),
             "revlog": col.db.scalar("select count() from revlog"),
             "revlog_7d": col.db.scalar("select count() from revlog where id >= ?", cutoff_ms - 7 * 86_400_000),
+            "revlog_371d": col.db.scalar("select count() from revlog where id >= ?", cutoff_ms - 371 * 86_400_000),
+            "span_days": span_days,
             "decks": len(dids),
             "top_decks": TOPS,
             "add_notes_s": round(add_s, 1),
@@ -102,19 +106,15 @@ def measure(path: Path, warm_runs: int = 5) -> dict[str, Any]:
             return sum(n.new_count + n.learn_count + n.review_count for n in tree.children)
 
         def extras() -> indicators.Extras:
+            """What main.py's background op does: the indicators, then the heatmap's HTML."""
             tree = col.sched.deck_due_tree()
             tops = [(int(n.deck_id), n.name) for n in tree.children]
-            return indicators.compute(col, {"activity", "retention", "estimate", "mature"}, 100, tops)
+            ex = indicators.compute(col, WANT, 100, tops)
+            ex.timings_ms["heatmap_html"] = _ms(lambda: dashboard.heatmap(ex.heatmap))[0]
+            return ex
 
         cold_main, _ = _ms(main_thread)
-        cold_extras_total, ex = _ms(
-            lambda: indicators.compute(
-                col,
-                {"activity", "retention", "estimate", "mature"},
-                100,
-                [(int(n.deck_id), n.name) for n in col.sched.deck_due_tree().children],
-            )
-        )
+        cold_extras_total, ex = _ms(extras)
         cold_per = dict(ex.timings_ms)
         warm_main = [_ms(main_thread)[0] for _ in range(warm_runs)]
         warm = [extras() for _ in range(warm_runs)]
@@ -136,6 +136,8 @@ def measure(path: Path, warm_runs: int = 5) -> dict[str, Any]:
                 "retention": [ex.retention.passed, ex.retention.failed] if ex.retention else None,
                 "secs_per_card": ex.secs_per_card,
                 "mature_decks": len(ex.mature or []),
+                "heatmap_days": len(ex.heatmap.counts) if ex.heatmap else None,
+                "heatmap_total": sum(ex.heatmap.counts) if ex.heatmap else None,
             },
         }
     finally:
@@ -148,10 +150,11 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("out", type=Path)
     ap.add_argument("--cards", type=int, default=30_000)
     ap.add_argument("--revlog", type=int, default=300_000)
+    ap.add_argument("--span-days", type=int, default=730, help="revlog history length (365: every row in the heatmap)")
     args = ap.parse_args(argv)
     args.out.mkdir(parents=True, exist_ok=False)
     path = args.out / "collection.anki2"
-    built = build(path, args.cards, args.revlog)
+    built = build(path, args.cards, args.revlog, span_days=args.span_days)
     result = {"collection": built, **measure(path), "budget_ms": {"main_thread": 50, "extras": 300}}
     (args.out / "bench.json").write_text(json.dumps(result, indent=2))
     print(json.dumps(result, indent=2))

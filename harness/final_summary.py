@@ -12,6 +12,8 @@ Green means:
   after the restart, the about text names the package version;
 - S4a review extras (harness.s4a_judge): figures equal Anki's, bars and card viewport unchanged, mark through the
   native action, help bound to free keys only, each kill switch, French strings; native = add-on end state.
+- S4b heatmap (harness.s4b_judge): per-day counts equal Anki's Reviews graph, layout in both themes and sizes,
+  its switch, French strings, the Review Heatmap step-back, the background budget; native = add-on end state.
 Usage: uv run python -m harness.final_summary <evidence-dir> <prefix> <package> <out.json>
 """
 
@@ -23,7 +25,7 @@ import zipfile
 from pathlib import Path
 from typing import Any
 
-from harness import s3b_compare, s3c_compare, s4a_judge, snapshot
+from harness import s3b_compare, s3c_compare, s4a_judge, s4b_judge, snapshot
 
 FR_OWN = {"title": "PAQUETS", "caption": "MES PAQUETS"}
 FR_EXTRAS = ("RÉVISIONS · 7 J", "RÉTENTION RÉELLE · 7 J", "SÉANCE ≈ ESTIMATION", "MÛRES · INTERVALLE ≥ 21 J")
@@ -203,6 +205,10 @@ def main(argv: list[str]) -> int:
             ("4a-n", "s4a-report.json"),
             ("4a-a", "s4a-report.json"),
             ("4a-fr", "s4a-report.json"),
+            ("4b-n", "s4b-report.json"),
+            ("4b-a", "s4b-report.json"),
+            ("4b-fr", "s4b-report.json"),
+            ("4b-c", "s4b-report.json"),
         )
     }
     res: dict[str, Any] = {
@@ -211,7 +217,7 @@ def main(argv: list[str]) -> int:
         },
     }
     res["normalized"] = {
-        s: normalized(rep[f"{s}-n"], rep[f"{s}-a"], runs, f"{p}-{s}-n", f"{p}-{s}-a") for s in ("a", "b", "c", "4a")
+        s: normalized(rep[f"{s}-n"], rep[f"{s}-a"], runs, f"{p}-{s}-n", f"{p}-{s}-a") for s in ("a", "b", "c", "4a", "4b")
     }
     res["s3a"] = check_s3a(rep["a-n"], rep["a-a"]) if rep["a-n"] and rep["a-a"] else {"ok": False}
     res["s3b"] = check_s3b(rep["b-n"], rep["b-a"], runs, p) if rep["b-n"] and rep["b-a"] else {"ok": False}
@@ -222,10 +228,12 @@ def main(argv: list[str]) -> int:
     res["s3d_install"] = check_install(rep["d-pkg-2"], pkg) if rep["d-pkg-2"] else {"ok": False}
     four = (rep["4a-n"], rep["4a-a"], rep["4a-fr"])
     res["s4a"] = s4a_judge.judge(*four) if all(four) else {"ok": False, "problems": "report missing"}
+    s4b = (rep["4b-n"], rep["4b-a"], rep["4b-fr"], rep["4b-c"])
+    res["s4b"] = s4b_judge.judge(*s4b) if all(s4b) else {"ok": False, "problems": "report missing"}
     res["green"] = (
         all(r["ok"] and r["gl_software"] for r in res["runs"].values())
         and all(v["ok"] for v in res["normalized"].values())
-        and all(res[k]["ok"] for k in ("s3a", "s3b", "s3c", "s3d_fr", "s3d_install", "s4a"))
+        and all(res[k]["ok"] for k in ("s3a", "s3b", "s3c", "s3d_fr", "s3d_install", "s4a", "s4b"))
     )
     out.write_text(json.dumps(res, indent=2, ensure_ascii=False))
     for k, v in res["runs"].items():
@@ -233,7 +241,7 @@ def main(argv: list[str]) -> int:
     for k, v in res["normalized"].items():
         print(f"normalized {k}: ok={v['ok']} differences={v.get('differences')}")
     print(f"s3b: ok={res['s3b']['ok']} r2_io_pages={len(res['s3b'].get('reservation_r2_io_pages', []))}")
-    for k in ("s3a", "s3c", "s3d_fr", "s3d_install", "s4a"):
+    for k in ("s3a", "s3c", "s3d_fr", "s3d_install", "s4a", "s4b"):
         print(f"{k}: ok={res[k]['ok']} problems={res[k].get('problems')}")
     print(f"GREEN={res['green']}")
     return 0 if res["green"] else 1
