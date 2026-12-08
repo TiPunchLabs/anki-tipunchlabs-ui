@@ -35,6 +35,20 @@ class Capabilities:
     allowed: set[str] = field(default_factory=set)
 
 
+def svelte_reviewer_enabled() -> bool:
+    """The experimental Svelte reviewer (Anki #4289, flag SVELTE_REVIEWER from 26.11) replaces the page this
+    add-on styles: when it is on, the reviewer feature stays off and the review screen native."""
+    from anki.collection import ExperimentFlag
+
+    flag = getattr(ExperimentFlag, "SVELTE_REVIEWER", None)
+    if flag is None or mw.col is None:
+        return False
+    try:
+        return bool(mw.col.experiment_enabled(flag))
+    except Exception:  # noqa: BLE001 - unknown flag on this backend: treat as off
+        return False
+
+
 def detect() -> Capabilities:
     """Inspect the running Anki and decide which features are allowed."""
     ver = int_version()

@@ -14,13 +14,19 @@ Usage: uv run python -m harness.s3b_compare <native s3b-report.json> <addon s3b-
 
 from __future__ import annotations
 
+import difflib
+import importlib.util
 import json
 import re
 import sys
 from pathlib import Path
 from typing import Any
 
-from addon import ground
+# addon/ground.py has no Anki import; loading it by path keeps the add-on package's start-up out of the log.
+_spec = importlib.util.spec_from_file_location("amu_ground", Path(__file__).resolve().parents[1] / "addon" / "ground.py")
+assert _spec and _spec.loader
+ground = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(ground)
 
 ADDON_ONLY = ("amuLinks", "amuScripts")
 # Written by Anki itself from the chrome geometry, not by the card: reported, compared apart (see below).
@@ -53,7 +59,20 @@ def _strip_due(state: Any) -> Any:
     return state
 
 
-def compare_cards(n: dict[str, Any], a: dict[str, Any]) -> dict[str, Any]:
+def _dump_diff(dirs: tuple[Path, Path], x: dict[str, Any], y: dict[str, Any]) -> list[str]:
+    """Unified diff of the raw #qa output and styles of one page (first 80 lines)."""
+    try:
+        dn, da = (json.loads((d / "cards" / p["dump"]).read_text()) for d, p in zip(dirs, (x, y), strict=True))
+    except (KeyError, OSError, ValueError):
+        return ["no dump"]
+    lines = list(difflib.unified_diff(dn["qaStyles"], da["qaStyles"], "native", "addon", lineterm="", n=0))
+    lines += list(
+        difflib.unified_diff(dn["qaHtml"].split(">"), da["qaHtml"].split(">"), "native html", "addon html", lineterm="", n=0)
+    )
+    return [ln[:300] for ln in lines[:80]]
+
+
+def compare_cards(n: dict[str, Any], a: dict[str, Any], dirs: tuple[Path, Path] | None = None) -> dict[str, Any]:
     """AC3: per captured card page, the fields that differ (add-on lists excepted)."""
     """AC3: per captured card page, the fields that differ (add-on lists excepted).
 
@@ -64,6 +83,7 @@ def compare_cards(n: dict[str, Any], a: dict[str, Any]) -> dict[str, Any]:
     cn, ca = card_pages(n), card_pages(a)
     diffs: dict[str, list[str]] = {}
     viewport: dict[str, dict[str, Any]] = {}
+    details: dict[str, list[str]] = {}
     for key in sorted(set(cn) | set(ca)):
         if key not in cn or key not in ca:
             diffs[key] = ["missing in one run"]
@@ -80,10 +100,53 @@ def compare_cards(n: dict[str, Any], a: dict[str, Any]) -> dict[str, Any]:
         )
         if sized and x.get("viewport") != y.get("viewport"):
             viewport[key] = {"native": x.get("viewport"), "addon": y.get("viewport")}
+            if dirs:
+                viewport[key]["diff"] = _dump_diff(dirs, x, y)
         elif bad:
             diffs[key] = bad
+            if dirs:
+                details.setdefault(key, _dump_diff(dirs, x, y))
     geometry = sorted({(str(cn[k].get("viewport")), str(ca[k].get("viewport"))) for k in cn if k in ca})
-    return {"pages": len(cn), "differences": diffs, "viewport_dependent": viewport, "viewports_native_addon": geometry}
+    return {
+        "pages": len(cn),
+        "differences": diffs,
+        "difference_details": details,
+        "viewport_dependent": viewport,
+        "viewports_native_addon": geometry,
+        "equal_viewport_control": equal_viewport(n, a),
+        "bg_position_vs_toolbar": bg_position(n) + bg_position(a),
+    }
+
+
+def equal_viewport(n: dict[str, Any], a: dict[str, Any]) -> dict[str, Any]:
+    """Image Occlusion at the same card viewport in both runs: template output must then be identical."""
+    cn = [st["equal_viewport"] for st in n.get("walk", {}).get("steps", []) if "equal_viewport" in st]
+    ca = [st["equal_viewport"] for st in a.get("walk", {}).get("steps", []) if "equal_viewport" in st]
+    if not cn or not ca or "card_page" not in cn[0] or "card_page" not in ca[0]:
+        return {"ok": False, "reason": "control missing or failed", "native": cn, "addon": ca}
+    x, y = cn[0]["card_page"], ca[0]["card_page"]
+    fields = ("viewport", "qaHtml_sha256", "qaStyles_sha256")
+    return {
+        "ok": cn[0]["reached"] and ca[0]["reached"] and all(x.get(f) == y.get(f) for f in fields),
+        "native": {f: x.get(f) for f in fields},
+        "addon": {f: y.get(f) for f in fields},
+    }
+
+
+def bg_position(rep: dict[str, Any]) -> list[dict[str, Any]]:
+    """Anki's body background-position-y against the toolbar height, per captured screen (explains bodyStyle)."""
+    out = []
+    for key, p in screens(rep).items():
+        m = re.search(r"background-position-y: (-?\d+)px", p["card_page"].get("bodyStyle") or "")
+        out.append(
+            {
+                "run": rep.get("mode"),
+                "screen": key,
+                "bg_pos": int(m.group(1)) if m else None,
+                "toolbar_height": p.get("toolbar", {}).get("innerHeight"),
+            }
+        )
+    return out
 
 
 def compare_shortcuts(n: dict[str, Any], a: dict[str, Any]) -> dict[str, Any]:
@@ -145,24 +208,34 @@ def check_ground(a: dict[str, Any]) -> dict[str, Any]:
         )
         ok = ok and p["toolbar"]["amuGround"] == want
         rows.append({"screen": key, "card_bg": p["card_page"]["bodyBg"], "bar_bg": bar, "adopted": want, "ok": ok})
-    return {"ok": bool(rows) and all(r["ok"] for r in rows), "rows": rows}
+    return {
+        "ok": bool(rows) and all(r["ok"] for r in rows),
+        "adopted": sum(1 for r in rows if r["adopted"]),
+        "kept_theme_ground": sum(1 for r in rows if not r["adopted"]),
+        "rows": rows,
+    }
 
 
 def main(argv: list[str]) -> int:
     n, a = (json.loads(Path(p).read_text()) for p in argv[1:3])
+    dirs = (Path(argv[1]).parent, Path(argv[2]).parent)
     out = {
-        "ac3_card_pages": compare_cards(n, a),
+        "ac3_card_pages": compare_cards(n, a, dirs),
         "ac2_shortcuts": compare_shortcuts(n, a),
         "ac4_kill_switch": compare_kill(n, a),
         "r8_ground": check_ground(a),
     }
     Path(argv[3]).write_text(json.dumps(out, indent=2, ensure_ascii=False))
     c, s = out["ac3_card_pages"], out["ac2_shortcuts"]
-    print(f"AC3 card pages compared={c['pages']} differing={len(c['differences'])}")
+    print(
+        f"AC3 card pages compared={c['pages']} differing={len(c['differences'])}"
+        f" viewport_dependent={len(c['viewport_dependent'])} equal_viewport_control={c['equal_viewport_control']['ok']}"
+    )
     print(f"AC2 shortcuts driven={s['driven']} same_count={s['same_count']} all_ok={s['all_ok']}")
     print(f"AC4 kill switch ok={out['ac4_kill_switch']['ok']} problems={out['ac4_kill_switch']['problems']}")
-    print(f"R8 ground screens={len(out['r8_ground']['rows'])} ok={out['r8_ground']['ok']}")
-    good = not c["differences"] and s["all_ok"] and out["ac4_kill_switch"]["ok"] and out["r8_ground"]["ok"]
+    r8 = out["r8_ground"]
+    print(f"R8 ground screens={len(r8['rows'])} adopted={r8['adopted']} kept={r8['kept_theme_ground']} ok={r8['ok']}")
+    good = not c["differences"] and s["all_ok"] and out["ac4_kill_switch"]["ok"] and r8["ok"]
     return 0 if good else 1
 
 

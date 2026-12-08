@@ -130,3 +130,12 @@ def test_counters_stay_native_and_mono(browser: Browser, case: str, tmp_path: Pa
     )
     page.close()
     assert all(t.strip().isdigit() and "Mono" in f for t, f in r), r
+
+
+def test_svelte_reviewer_keeps_the_reviewer_native() -> None:
+    """Mission: detect the experimental Svelte reviewer (flag SVELTE_REVIEWER, 26.11) and leave it native."""
+    main = (ROOT / "addon" / "main.py").read_text()
+    compat = (ROOT / "addon" / "compat.py").read_text()
+    active = main[main.index("def active(") : main.index("# lifecycle")]
+    assert 'f.name == "reviewer" and compat.svelte_reviewer_enabled()' in active
+    assert 'getattr(ExperimentFlag, "SVELTE_REVIEWER", None)' in compat

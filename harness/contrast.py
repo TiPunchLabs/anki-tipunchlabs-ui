@@ -16,6 +16,8 @@ TOKENS = Path(__file__).resolve().parents[1] / "addon" / "web" / "tokens.css"
 THRESHOLD = 4.5
 TEXT = ("--amu-text", "--amu-text-muted", "--amu-text-light", "--amu-accent", "--amu-new", "--amu-learn", "--amu-review")
 RGB = tuple[float, float, float]
+# Native Anki 26.09.5 card page grounds the reviewer bars adopt (S3b, addon/ground.py): --canvas per theme.
+NATIVE_CARD_GROUND: dict[str, RGB] = {"light": (255.0, 255.0, 255.0), "dark": (44.0, 44.0, 44.0)}
 
 
 def _block(css: str, selector: str) -> dict[str, str]:
@@ -72,11 +74,15 @@ def pairs() -> list[tuple[str, str, str, float]]:
     for theme, t in themes().items():
         ground = _triplet(t["--amu-ground"])
         card = _hex(t["--amu-card"])
+        native = NATIVE_CARD_GROUND[theme]
         backgrounds = {
             "ground": ground,
             "card": card,
             "hover/ground": resolve(t, "--amu-hover", ground),
             "hover/card": resolve(t, "--amu-hover", card),
+            # S3b R8: the reviewer bars adopt the native card page ground
+            "adopted native card ground": native,
+            "hover/adopted native card ground": resolve(t, "--amu-hover", native),
         }
         for bg_name, bg in backgrounds.items():
             for name in TEXT:

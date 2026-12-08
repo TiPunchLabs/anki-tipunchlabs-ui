@@ -22,6 +22,7 @@ import sys
 import time
 import traceback
 from collections.abc import Callable
+from pathlib import Path
 from typing import Any
 
 from harness import snapshot
@@ -34,6 +35,7 @@ SIZES = ((1280, 800), (1920, 1080))
 NOTE_TYPES = 6
 MAX_STEPS = 24
 THEME_INDEX = {"light": 1, "dark": 2}
+EQUAL_VIEWPORT_H = 600
 CARD_JS = """(() => { const r = getComputedStyle(document.documentElement), qa = document.getElementById('qa');
   const vars = {}; for (const v of __VARS__) vars[v] = r.getPropertyValue(v).trim();
   const styles = [...document.querySelectorAll('#qa, #qa *')].map(e => { const s = getComputedStyle(e);
@@ -56,28 +58,41 @@ BAR_JS = """(() => { const h = document.documentElement, cs = s => { const e = d
           counters: ['new-count', 'learn-count', 'review-count'].map(c => { const e = document.querySelector('#ansbut .' + c);
             return e ? [e.innerText, getComputedStyle(e).color, getComputedStyle(e).fontFamily.slice(0, 30)] : null; }),
           intervals: [...document.querySelectorAll('button[data-ease] .nobold')].map(e => e.innerText),
-          decksColor: cs('#decks') ? cs('#decks').color : null};
+          decksColor: cs('#decks') ? cs('#decks').color : null, innerHeight: window.innerHeight};
 })()"""
 
 
-def _digest(card: dict[str, Any]) -> dict[str, Any]:
-    """Card page probe with the template output reduced to hashes (full text kept out of the report)."""
+LENGTH_FIELDS = (8, 9, 10)  # width, margin, padding in a CARD_JS style row: the lengths a viewport can change
+
+
+def _mask_lengths(row: str) -> str:
+    parts = row.split("|")
+    return "|".join(re.sub(r"\d+(\.\d+)?", "#", p) if i in LENGTH_FIELDS else p for i, p in enumerate(parts))
+
+
+def _digest(card: dict[str, Any], dump: Path | None = None) -> dict[str, Any]:
+    """Card page probe with the template output reduced to hashes; the raw output goes to `dump`."""
     out = {k: v for k, v in card.items() if k not in ("qaHtml", "qaStyles")}
-    out["qaHtml_sha256"] = hashlib.sha256((card["qaHtml"] or "").encode()).hexdigest()
-    # Same output with every number masked: tells sizes computed from the viewport from any other change.
-    out["qaHtml_masked_sha256"] = hashlib.sha256(re.sub(r"\d+(\.\d+)?", "#", card["qaHtml"] or "").encode()).hexdigest()
-    out["qaStyles_sha256"] = hashlib.sha256("\n".join(card["qaStyles"]).encode()).hexdigest()
-    out["qaStyles_masked_sha256"] = hashlib.sha256(
-        re.sub(r"\d+(\.\d+)?", "#", "\n".join(card["qaStyles"])).encode()
-    ).hexdigest()
-    out["qaStyles_count"] = len(card["qaStyles"])
+    html, styles = card["qaHtml"] or "", card["qaStyles"]
+    out["qaHtml_sha256"] = hashlib.sha256(html.encode()).hexdigest()
+    out["qaStyles_sha256"] = hashlib.sha256("\n".join(styles).encode()).hexdigest()
+    # Viewport-derived sizes masked (numbers in the HTML; width, margin, padding in the styles; colours, fonts,
+    # weights and borders stay exact): tells sizes computed from the card viewport from any other change.
+    out["qaHtml_masked_sha256"] = hashlib.sha256(re.sub(r"\d+(\.\d+)?", "#", html).encode()).hexdigest()
+    out["qaStyles_masked_sha256"] = hashlib.sha256("\n".join(_mask_lengths(r) for r in styles).encode()).hexdigest()
+    out["qaStyles_count"] = len(styles)
+    if dump is not None:
+        dump.parent.mkdir(parents=True, exist_ok=True)
+        dump.write_text(json.dumps({"qaHtml": html, "qaStyles": styles}, ensure_ascii=False, indent=1))
+        out["dump"] = dump.name
     return out
 
 
-def probe_review(s: Session) -> dict[str, Any]:
-    """Card page, bottom bar and toolbar of the current review screen."""
+def probe_review(s: Session, name: str | None = None) -> dict[str, Any]:
+    """Card page, bottom bar and toolbar of the current review screen (raw card output dumped under `name`)."""
+    dump = s.out / "cards" / f"{name}.json" if name else None
     return {
-        "card_page": _digest(s.eval("reviewer", CARD_JS)),
+        "card_page": _digest(s.eval("reviewer", CARD_JS), dump),
         "bottom": s.eval("bottom", BAR_JS),
         "toolbar": s.eval("toolbar", BAR_JS),
     }
@@ -133,6 +148,27 @@ def focus_card_area(s: Session) -> None:
     time.sleep(0.5)
 
 
+def equal_viewport(s: Session, name: str) -> dict[str, Any]:
+    """Control for card scripts that size from the viewport (Image Occlusion): resize the window until the card
+    page is EQUAL_VIEWPORT_H high, probe, restore. Fail-soft: the outcome is recorded, never raised."""
+    try:
+        for _ in range(4):
+            h = s.eval("reviewer", "window.innerHeight")
+            if h == EQUAL_VIEWPORT_H:
+                break
+            s.set_size(SIZES[0][0], s.size[1] + EQUAL_VIEWPORT_H - h)
+            time.sleep(1.5)
+        s.pointer_home()
+        s.shot(name)
+        out = {"reached": s.eval("reviewer", "window.innerHeight") == EQUAL_VIEWPORT_H, "window": list(s.size)}
+        out["card_page"] = _digest(s.eval("reviewer", CARD_JS), s.out / "cards" / f"{name}.json")
+    except Exception as exc:  # noqa: BLE001 - control only
+        out = {"error": repr(exc)}
+    s.set_size(*SIZES[0])
+    time.sleep(1.2)
+    return out
+
+
 def walk(s: Session, report: dict[str, Any]) -> None:
     """Answer with Return then 3 until every note type is captured, both themes, both sides, both sizes."""
     seen: dict[str, int] = {}
@@ -148,19 +184,21 @@ def walk(s: Session, report: dict[str, Any]) -> None:
         if first:
             n = len(seen) + 1
             both_sizes(s, f"t{n}-light-q")
-            entry["question"] = {"light": probe_review(s)}
+            entry["question"] = {"light": probe_review(s, f"t{n}-light-q")}
+            if nt == "Image Occlusion":
+                entry["equal_viewport"] = equal_viewport(s, f"t{n}-light-q-eqvp")
             entry["switch_dark"] = set_theme(s, "dark")
             both_sizes(s, f"t{n}-dark-q")
-            entry["question"]["dark"] = probe_review(s)
+            entry["question"]["dark"] = probe_review(s, f"t{n}-dark-q")
         s.pointer_home()
         s.x.key("Return")
         wait_answer(s)
         if first:
             both_sizes(s, f"t{n}-dark-a")
-            entry["answer"] = {"dark": probe_review(s)}
+            entry["answer"] = {"dark": probe_review(s, f"t{n}-dark-a")}
             entry["switch_light"] = set_theme(s, "light")
             both_sizes(s, f"t{n}-light-a")
-            entry["answer"]["light"] = probe_review(s)
+            entry["answer"]["light"] = probe_review(s, f"t{n}-light-a")
             seen[nt] = i
         s.pointer_home()
         s.x.key("3")
@@ -361,12 +399,12 @@ def review_again(s: Session, label: str, report: dict[str, Any]) -> None:
     s.x.click(x, y)
     wait_question(s)
     both_sizes(s, f"{label}-q")
-    report[label] = {"question": probe_review(s)}
+    report[label] = {"question": probe_review(s, f"{label}-q")}
     s.pointer_home()
     s.x.key("Return")
     wait_answer(s)
     both_sizes(s, f"{label}-a")
-    report[label]["answer"] = probe_review(s)
+    report[label]["answer"] = probe_review(s, f"{label}-a")
     s.pointer_home()
     s.x.key("3")
     wait_question(s)

@@ -43,7 +43,10 @@ class Controller:
         return [
             f
             for f in features.ALL
-            if f.name in self.caps.allowed and switches.get(f.name, False) and f.name not in self.probe_failed
+            if f.name in self.caps.allowed
+            and switches.get(f.name, False)
+            and f.name not in self.probe_failed
+            and not (f.name == "reviewer" and compat.svelte_reviewer_enabled())
         ]
 
     # lifecycle -----------------------------------------------------------------------------
