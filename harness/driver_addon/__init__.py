@@ -107,10 +107,17 @@ def _card(cid: int) -> dict:
     }
 
 
+def _is_window(w: object) -> bool:
+    """A visible top-level window other than the main window; tooltips and popups are not windows."""
+    from aqt.qt import Qt
+
+    return w.isVisible() and w is not mw and w.windowType() not in (Qt.WindowType.ToolTip, Qt.WindowType.Popup)
+
+
 def _windows() -> list[str]:
     from aqt.qt import QApplication
 
-    return sorted(w.windowTitle() for w in QApplication.topLevelWidgets() if w.isVisible() and w is not mw)
+    return sorted(w.windowTitle() for w in QApplication.topLevelWidgets() if _is_window(w))
 
 
 def _review_state() -> dict:
@@ -139,7 +146,7 @@ def _close_window(title: str) -> dict:
     """Close one top-level window by title, through its close() (the window manager's close path)."""
     from aqt.qt import QApplication
 
-    found = [w for w in QApplication.topLevelWidgets() if w.isVisible() and w is not mw and w.windowTitle() == title]
+    found = [w for w in QApplication.topLevelWidgets() if _is_window(w) and w.windowTitle() == title]
     for w in found:
         w.close()
     return {"closed": len(found), "windows": _windows()}

@@ -2,7 +2,8 @@
  *
  * Read-only: no DOM node, attribute, style or variable of the card page is written. Observers watch the
  * html/body classes (night mode, card ordinal) and #qa (each card fades in by its style.opacity), then the
- * computed body background (html background when the body is transparent) is sent once it changes.
+ * computed body background (html background when the body is transparent) is sent with the night-mode
+ * state whenever either changes (a template may fix the card colour across a live theme switch).
  */
 (function () {
     var last = null;
@@ -22,11 +23,13 @@
         if (transparent(bg)) {
             bg = getComputedStyle(document.documentElement).backgroundColor;
         }
-        if (bg === last) {
+        var night = document.documentElement.classList.contains("night-mode");
+        var key = bg + "|" + night;
+        if (key === last) {
             return;
         }
-        last = bg;
-        pycmd("amu:ground:" + JSON.stringify({ bg: bg }));
+        last = key;
+        pycmd("amu:ground:" + JSON.stringify({ bg: bg, night: night }));
     }
 
     function schedule(ms) {
@@ -44,10 +47,6 @@
         if (qa) {
             obs.observe(qa, { attributes: true, attributeFilter: ["style"], childList: true });
         }
-        window.amuGroundResend = function () {
-            last = null;
-            schedule(0);
-        };
         schedule(50);
     }
 

@@ -44,7 +44,7 @@ def test_ground_reporter_never_writes_to_the_page() -> None:
     code = re.sub(r"/\*.*?\*/", "", js, flags=re.DOTALL)
     writes = re.findall(
         r"\.style\.[\w-]+\s*=(?!=)|setProperty|setAttribute|removeAttribute|innerHTML|outerHTML|textContent\s*=(?!=)"
-        r"|classList\.|appendChild|insertBefore|\.remove\(|\.dataset\.|document\.write",
+        r"|classList\.(?:add|remove|toggle|replace)|appendChild|insertBefore|\.remove\(|\.dataset\.|document\.write",
         code,
     )
     assert writes == []
@@ -68,7 +68,8 @@ def test_ground_reporter_sends_the_card_ground_and_leaves_the_card_alone(
     page.close()
     assert after == before
     expected = before["bg"] if not before["bg"].endswith(", 0)") else before["rootBg"]
-    assert sent == [f'amu:ground:{{"bg":"{expected}"}}']
+    night = "true" if case.startswith("dark") else "false"
+    assert sent == [f'amu:ground:{{"bg":"{expected}","night":{night}}}']
 
 
 @pytest.mark.parametrize("ground", ["44 44 44", "255 255 255", "0 0 0"])

@@ -2,11 +2,14 @@
 native reviewer shortcut, the card page left alone and the reviewer kill switch.
 
 One launch per mode on fixture F, same native actions in both modes (so normalized end states compare):
-light walk -> Preferences switch to dark at runtime -> dark walk -> driven shortcut checklist (dark) ->
-kill switch (add-on mode: reviewer off through the config-updated action, live) -> question and answer again.
-A walk answers the Python deck with Return then 3 until each of the six note types has been seen on both
-sides; the first card of each type is captured at 1280x800 and 1920x1080 on both sides, with probes of the
-card page (native variables, colours, #qa template output and styles), the bottom bar and the toolbar.
+walk -> driven shortcut checklist -> kill switch (add-on mode: reviewer off through the config-updated
+action, live) -> question and answer again.
+The walk answers the Python deck with Return then 3 until each of the six note types has been seen. On the
+first card of each type, question and answer are captured at 1280x800 and 1920x1080 in light and in dark:
+the theme is switched live through Preferences on that same card (the fixture has about 52 cards due today,
+too few for a separate walk per theme). Each capture probes the card page (native variables, colours,
+classes, inline styles, #qa template output and styles), the bottom bar and the toolbar.
+A phase that fails is recorded in the report; the report is always written and Anki always quit.
 Usage: uv run python -m harness.s3b_check <run> <native|addon>
 """
 
@@ -16,26 +19,29 @@ import hashlib
 import json
 import sys
 import time
+import traceback
 from collections.abc import Callable
 from typing import Any
 
 from harness import snapshot
 from harness.paths import ADDON_SRC, FIXTURES
-from harness.reviewer_driver import bottom_state, click_deck, wait_answer, wait_question
+from harness.reviewer_driver import CARD_KIND_JS, bottom_state, click_deck, wait_answer, wait_question
 from harness.s3a_check import CARD_VARS, gl_evidence
 from harness.session import Session
 
 SIZES = ((1280, 800), (1920, 1080))
 NOTE_TYPES = 6
 MAX_STEPS = 24
+THEME_INDEX = {"light": 1, "dark": 2}
 CARD_JS = """(() => { const r = getComputedStyle(document.documentElement), qa = document.getElementById('qa');
   const vars = {}; for (const v of __VARS__) vars[v] = r.getPropertyValue(v).trim();
   const styles = [...document.querySelectorAll('#qa, #qa *')].map(e => { const s = getComputedStyle(e);
     return [e.tagName, s.color, s.backgroundColor, s.fontFamily, s.fontSize, s.fontWeight, s.lineHeight,
             s.textAlign, s.width, s.margin, s.padding, s.borderTopColor, s.borderRadius].join('|'); });
   return {vars, bodyBg: getComputedStyle(document.body).backgroundColor, bodyColor: getComputedStyle(document.body).color,
-          bodyClass: document.body.className, htmlStyle: document.documentElement.getAttribute('style'),
-          bodyStyle: document.body.getAttribute('style'), qaHtml: qa ? qa.innerHTML : null, qaStyles: styles,
+          bodyClass: document.body.className, htmlClass: document.documentElement.className,
+          htmlStyle: document.documentElement.getAttribute('style'), bodyStyle: document.body.getAttribute('style'),
+          qaHtml: qa ? qa.innerHTML : null, qaStyles: styles,
           amuLinks: [...document.querySelectorAll('link[href*="anki_modern_ui"]')].map(l => l.href.split('/').pop()),
           amuScripts: [...document.querySelectorAll('script[src*="anki_modern_ui"]')].map(l => l.src.split('/').pop())};
 })()""".replace("__VARS__", json.dumps(list(CARD_VARS)))
@@ -76,6 +82,20 @@ def state(s: Session) -> dict[str, Any]:
     return s.drive("review_state")["result"]
 
 
+def poll(cond: Callable[[], bool], timeout: float, step: float = 0.3) -> bool:
+    """Bounded wait for a condition; returns whether it held (never raises)."""
+    end = time.time() + timeout
+    while time.time() < end:
+        try:
+            held = bool(cond())
+        except Exception:  # noqa: BLE001 - transient DevTools/driver states while pages reload
+            held = False
+        if held:
+            return True
+        time.sleep(step)
+    return False
+
+
 def both_sizes(s: Session, name: str) -> None:
     """Screenshots at both window sizes, back to the first size."""
     for w, h in SIZES:
@@ -85,6 +105,15 @@ def both_sizes(s: Session, name: str) -> None:
         s.shot(f"{name}-{w}")
     s.set_size(*SIZES[0])
     time.sleep(0.8)
+
+
+def set_theme(s: Session, theme: str) -> dict[str, Any]:
+    """Switch the theme live through Preferences and wait until the pages follow."""
+    res = s.drive("prefs_theme", index=THEME_INDEX[theme])
+    night = theme == "dark"
+    poll(lambda: s.eval("bottom", "document.documentElement.classList.contains('night-mode')") == night, 10)
+    time.sleep(1.5)
+    return res
 
 
 def focus_card_area(s: Session) -> None:
@@ -98,34 +127,43 @@ def focus_card_area(s: Session) -> None:
     time.sleep(0.5)
 
 
-def walk(s: Session, theme: str, report: dict[str, Any]) -> None:
-    """Answer with Return then 3 until every note type is captured on both sides in this theme."""
-    seen: dict[str, dict[str, Any]] = {}
+def walk(s: Session, report: dict[str, Any]) -> None:
+    """Answer with Return then 3 until every note type is captured, both themes, both sides, both sizes."""
+    seen: dict[str, int] = {}
     steps: list[dict[str, Any]] = []
+    report["walk"] = {"steps": steps}
     for i in range(1, MAX_STEPS + 1):
         wait_question(s)
         st = state(s)
         nt = st["card"]["notetype"]
         first = nt not in seen
         entry: dict[str, Any] = {"step": i, "cid": st["card"]["cid"], "notetype": nt, "captured": first}
+        steps.append(entry)
         if first:
-            slug = f"{theme}-{len(seen) + 1}"
-            both_sizes(s, f"{slug}-q")
-            entry["question"] = probe_review(s)
+            n = len(seen) + 1
+            both_sizes(s, f"t{n}-light-q")
+            entry["question"] = {"light": probe_review(s)}
+            entry["switch_dark"] = set_theme(s, "dark")
+            both_sizes(s, f"t{n}-dark-q")
+            entry["question"]["dark"] = probe_review(s)
         s.pointer_home()
         s.x.key("Return")
         wait_answer(s)
         if first:
-            both_sizes(s, f"{slug}-a")
-            entry["answer"] = probe_review(s)
-            seen[nt] = {"slug": slug, "step": i}
+            both_sizes(s, f"t{n}-dark-a")
+            entry["answer"] = {"dark": probe_review(s)}
+            entry["switch_light"] = set_theme(s, "light")
+            both_sizes(s, f"t{n}-light-a")
+            entry["answer"]["light"] = probe_review(s)
+            seen[nt] = i
         s.pointer_home()
         s.x.key("3")
-        steps.append(entry)
         if len(seen) == NOTE_TYPES:
             break
     wait_question(s)
-    report[f"{theme}-walk"] = {"note_types": seen, "steps": steps}
+    report["walk"]["note_types"] = seen
+    if len(seen) < NOTE_TYPES:
+        raise RuntimeError(f"walk saw {len(seen)} note types: {sorted(seen)}")
 
 
 # shortcut checklist ------------------------------------------------------------------------------------
@@ -136,12 +174,28 @@ def _same_card(b: dict[str, Any], a: dict[str, Any]) -> bool:
     return b.get("card", {}).get("cid") == a.get("card", {}).get("cid")
 
 
-def press(s: Session, name: str, key: str, expect: Check, log: list[dict[str, Any]], close_new: bool = False) -> None:
-    """Press one key on the main window, record before/after state and whether the native effect was observed."""
+def press(
+    s: Session,
+    name: str,
+    key: str,
+    expect: Check,
+    log: list[dict[str, Any]],
+    opens_window: bool = False,
+    popup: bool = False,
+) -> None:
+    """Press one key on the main window, record before/after state and whether the native effect was observed.
+
+    A window or popup the shortcut opens is awaited (bounded), then closed through its close() and awaited
+    gone; X keyboard focus is then given back to the card area.
+    """
     before = state(s)
     s.pointer_home()
     s.x.key(key)
-    time.sleep(1.5)
+    if opens_window:
+        poll(lambda: len(set(state(s)["windows"]) - set(before["windows"])) == 1, 20)
+    elif popup:
+        poll(lambda: state(s)["popup"], 10)
+    time.sleep(1.2)
     after = state(s)
     new = sorted(set(after["windows"]) - set(before["windows"]))
     item: dict[str, Any] = {
@@ -154,27 +208,33 @@ def press(s: Session, name: str, key: str, expect: Check, log: list[dict[str, An
         "last_ease": after["last_ease"] if after["revlog"] != before["revlog"] else None,
     }
     item["ok"] = bool(expect(before, {**after, "new_windows": new, "last_ease": item["last_ease"]}))
-    if close_new:
+    if opens_window or popup:
         if after["popup"]:
             item["closed_popup"] = s.drive("close_popup")["result"]
         for title in new:
             item.setdefault("closed", []).append(s.drive("close_window", title=title)["result"])
-        time.sleep(1.0)
+        gone = poll(lambda: state(s)["windows"] == before["windows"] and not state(s)["popup"], 20)
         if "reviewer" in s.roles():
             focus_card_area(s)
         item["windows_after_close"] = state(s)["windows"]
-        item["ok"] = item["ok"] and item["windows_after_close"] == before["windows"]
+        item["ok"] = item["ok"] and gone
     log.append(item)
     s.log("shortcut", **{k: item[k] for k in ("shortcut", "key", "ok", "new_windows")})
 
 
-def to_question(s: Session) -> None:
-    """Make sure the reviewer shows a question (answer the current card with Good if needed)."""
-    if bottom_state(s)["question"]:
-        return
-    s.pointer_home()
-    s.x.key("3")
-    wait_question(s)
+def to_question(s: Session, plain: bool = True) -> None:
+    """Make sure the reviewer shows a question; with `plain`, not a type-in card (its input takes the keys)."""
+    for _ in range(8):
+        if not bottom_state(s)["question"]:
+            s.pointer_home()
+            s.x.key("3")
+            wait_question(s)
+        if not plain or s.eval("reviewer", CARD_KIND_JS)["kind"] != "TY":
+            return
+        s.pointer_home()
+        s.x.key("Return")
+        wait_answer(s)
+    raise RuntimeError("no plain question card reached")
 
 
 def to_answer(s: Session) -> None:
@@ -194,7 +254,7 @@ def _shows_answer(b: dict[str, Any], a: dict[str, Any]) -> bool:
     return b["reviewer_state"] == "question" and a["reviewer_state"] == "answer" and _same_card(b, a)
 
 
-def _opens_window(b: dict[str, Any], a: dict[str, Any]) -> bool:
+def _opened(b: dict[str, Any], a: dict[str, Any]) -> bool:
     return len(a["new_windows"]) == 1
 
 
@@ -208,21 +268,26 @@ def _queue_of(s: Session, cid: int) -> int:
 
 
 def shortcuts(s: Session, report: dict[str, Any]) -> None:
-    """Drive every native reviewer shortcut of 26.09.5 (aqt/reviewer.py _shortcutKeys, main.py global keys)."""
+    """Drive every native reviewer shortcut of 26.09.5 (aqt/reviewer.py _shortcutKeys, main.py global keys).
+
+    Answers with Again or Hard bring a card back within minutes, so they come last (card order must not
+    depend on the clock); everything before answers with Good or not at all.
+    """
     log: list[dict[str, Any]] = []
-    to_question(s)
+    report["shortcuts"] = log
     for key in ("space", "Return", "KP_Enter"):
+        to_question(s)
         press(s, f"{key} (question: show answer)", key, _shows_answer, log)
         press(s, f"{key} (answer: default ease Good)", key, _answered(3), log)
         wait_question(s)
-    for ease in (1, 2, 3, 4):
-        to_answer(s)
-        press(s, f"{ease} (answer: ease {ease})", str(ease), _answered(ease), log)
-        wait_question(s)
-    press(s, "e (edit current note)", "e", _opens_window, log, close_new=True)
-    press(s, "m (context menu)", "m", lambda b, a: a["popup"], log, close_new=True)
+    to_question(s)
+    press(s, "e (edit current note)", "e", _opened, log, opens_window=True)
+    to_question(s)
+    press(s, "m (context menu)", "m", lambda b, a: a["popup"], log, popup=True)
     for key in ("r", "F5", "5", "6", "7", "v"):
+        to_question(s)
         press(s, f"{key} (audio: no audio in fixture F, nothing else may change)", key, _no_change, log)
+    to_question(s)
     for flag in range(1, 8):
         press(s, f"Ctrl+{flag} (flag {flag})", f"ctrl+{flag}", lambda b, a, f=flag: a["card"]["flags"] == f, log)
     press(s, "Ctrl+7 again (flag off)", "ctrl+7", lambda b, a: a["card"]["flags"] == 0, log)
@@ -230,11 +295,15 @@ def shortcuts(s: Session, report: dict[str, Any]) -> None:
     press(s, "* again (unmark)", "*", lambda b, a: "marked" not in a["card"]["tags"], log)
     press(s, "Shift+A (auto advance on)", "shift+a", lambda b, a: a["auto_advance"] is True, log)
     press(s, "Shift+A again (auto advance off)", "shift+a", lambda b, a: a["auto_advance"] is False, log)
-    press(s, "i (card info)", "i", _opens_window, log, close_new=True)
-    press(s, "Ctrl+Alt+I (previous card info)", "ctrl+alt+i", _opens_window, log, close_new=True)
-    press(s, "o (deck options)", "o", _opens_window, log, close_new=True)
-    press(s, "Ctrl+Alt+N (forget card dialog)", "ctrl+alt+n", _opens_window, log, close_new=True)
-    press(s, "Ctrl+Shift+D (set due date dialog)", "ctrl+shift+d", _opens_window, log, close_new=True)
+    for name, key in (
+        ("i (card info)", "i"),
+        ("Ctrl+Alt+I (previous card info)", "ctrl+alt+i"),
+        ("o (deck options)", "o"),
+        ("Ctrl+Alt+N (forget card dialog)", "ctrl+alt+n"),
+        ("Ctrl+Shift+D (set due date dialog)", "ctrl+shift+d"),
+    ):
+        to_question(s)
+        press(s, name, key, _opened, log, opens_window=True)
     for name, key, queue in (
         ("- (bury card)", "minus", -3),
         ("= (bury note)", "equal", -3),
@@ -252,13 +321,17 @@ def shortcuts(s: Session, report: dict[str, Any]) -> None:
     press(s, "u (undo delete)", "u", lambda b, a: a["notes"] == b["notes"] + 1, log)
     for name, key in (("t (statistics)", "t"), ("b (browse)", "b"), ("a (add)", "a")):
         to_question(s)
-        press(s, name, key, _opens_window, log, close_new=True)
+        press(s, name, key, _opened, log, opens_window=True)
     to_question(s)
     press(s, "s (study key: review -> overview)", "s", lambda b, a: a["state"] == "overview", log)
     press(s, "s again (overview -> review)", "s", lambda b, a: a["state"] == "review", log)
     wait_question(s)
+    for ease in (4, 3, 2, 1):
+        to_question(s, plain=False)
+        to_answer(s)
+        press(s, f"{ease} (answer: ease {ease})", str(ease), _answered(ease), log)
+        wait_question(s)
     press(s, "d (decks)", "d", lambda b, a: a["state"] == "deckBrowser", log)
-    report["shortcuts"] = log
     report["shortcuts_ok"] = all(i["ok"] for i in log)
     report["shortcuts_not_driven"] = {
         "y": "sync: network action from the disposable profile",
@@ -280,12 +353,12 @@ def review_again(s: Session, label: str, report: dict[str, Any]) -> None:
     s.x.click(x, y)
     wait_question(s)
     both_sizes(s, f"{label}-q")
-    q = probe_review(s)
+    report[label] = {"question": probe_review(s)}
     s.pointer_home()
     s.x.key("Return")
     wait_answer(s)
     both_sizes(s, f"{label}-a")
-    report[label] = {"question": q, "answer": probe_review(s)}
+    report[label]["answer"] = probe_review(s)
     s.pointer_home()
     s.x.key("3")
     wait_question(s)
@@ -293,12 +366,24 @@ def review_again(s: Session, label: str, report: dict[str, Any]) -> None:
     s.wait_for(lambda: "deckbrowser" in s.roles(), 20, "deck browser")
 
 
+def _phase(report: dict[str, Any], name: str, fn: Callable[[], None]) -> bool:
+    """Run one phase; on failure record it (the remaining phases are skipped)."""
+    try:
+        fn()
+        report.setdefault("phases", {})[name] = "ok"
+        return True
+    except Exception:  # noqa: BLE001 - evidence first: the report must be written
+        report.setdefault("phases", {})[name] = "failed"
+        report.setdefault("errors", {})[name] = traceback.format_exc()[-4000:]
+        return False
+
+
 def run(run_name: str, mode: str) -> dict[str, Any]:
     """S3b check end to end (one launch)."""
     addons = {"anki_modern_ui": ADDON_SRC} if mode == "addon" else None
     report: dict[str, Any] = {"run": run_name, "mode": mode}
-    with Session(run_name, FIXTURES / "F" / "collection.anki2", addons=addons, driver=True) as s:
-        s.start()
+
+    def start_review() -> None:
         report["gl"] = gl_evidence(s)
         time.sleep(1.5)
         click_deck(s, "Python")
@@ -306,19 +391,27 @@ def run(run_name: str, mode: str) -> dict[str, Any]:
         time.sleep(1.0)
         x, y = s.element_screen_xy("overview", "#study")
         s.x.click(x, y)
-        walk(s, "light", report)
-        report["switch_dark"] = s.drive("prefs_theme", index=2)
-        time.sleep(2.5)
-        s.pointer_home()
-        s.shot("switch-dark-review-1280")
-        report["after-switch"] = probe_review(s)
-        walk(s, "dark", report)
-        shortcuts(s, report)
+
+    def kill() -> None:
         if mode == "addon":
             conf = {"features": {"theme": True, "deck_screen": True, "reviewer": False}, "deck_screen_today_block": True}
             report["kill_reviewer"] = s.drive("write_config", addon="anki_modern_ui", conf=conf)
         time.sleep(2.0)
         review_again(s, "reviewer-off", report)
+
+    with Session(run_name, FIXTURES / "F" / "collection.anki2", addons=addons, driver=True) as s:
+        s.start()
+        try:
+            for name, fn in (
+                ("start", start_review),
+                ("walk", lambda: walk(s, report)),
+                ("shortcuts", lambda: shortcuts(s, report)),
+                ("kill", kill),
+            ):
+                if not _phase(report, name, fn):
+                    break
+        finally:
+            (s.out / "s3b-report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False))
         report["exit_code"] = s.quit()
         doc = s.snapshot("end")
     fixture_doc = json.loads((FIXTURES / "F" / "snapshot-fixture.json").read_text())
@@ -330,4 +423,6 @@ def run(run_name: str, mode: str) -> dict[str, Any]:
 
 if __name__ == "__main__":
     rep = run(sys.argv[1], sys.argv[2])
-    print(json.dumps({k: rep.get(k) for k in ("run", "mode", "exit_code", "logical_sha256", "shortcuts_ok")}, indent=2))
+    keys = ("run", "mode", "phases", "exit_code", "logical_sha256", "shortcuts_ok")
+    print(json.dumps({k: rep.get(k) for k in keys}, indent=2))
+    sys.exit(0 if all(v == "ok" for v in rep.get("phases", {}).values()) and len(rep.get("phases", {})) == 4 else 1)
