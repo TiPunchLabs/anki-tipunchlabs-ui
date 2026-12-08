@@ -129,11 +129,13 @@ def key(s: Session, k: str) -> None:
 
 
 def to_plain_question(s: Session) -> None:
-    """A question that is not a type-in card (its field would take the keys)."""
+    """A question that is not a type-in card (its field would take the keys). Each Good it gives on the way is
+    counted on the session (`skips`): which cards it meets depends on the fixture's queue order."""
     for _ in range(10):
         if not bottom_state(s)["question"]:
             key(s, "3")
             wait_question(s)
+            s.skips = getattr(s, "skips", 0) + 1
         if s.eval("reviewer", CARD_KIND_JS)["kind"] != "TY":
             return
         key(s, "Return")
@@ -144,6 +146,7 @@ def to_plain_question(s: Session) -> None:
 def record(report: dict[str, Any], name: str, s: Session, addon: bool) -> dict[str, Any]:
     settle(s, addon)
     p = probe(s)
+    p["skips"] = getattr(s, "skips", 0)
     report.setdefault("probes", {})[name] = p
     return p
 
@@ -374,6 +377,7 @@ def kill(s: Session, report: dict[str, Any]) -> None:
 def finish(s: Session) -> None:
     for t in [w for w in s.drive("review_state")["result"]["windows"] if "shortcuts" in w or "raccourcis" in w]:
         s.drive("close_window", title=t)
+    to_plain_question(s)  # a type-in field would take the `d`; the add-on run's kill phase has done the same
     s.pointer_home()
     s.x.key("d")
     s.wait_for(lambda: "deckbrowser" in s.roles(), 20, "deck browser")

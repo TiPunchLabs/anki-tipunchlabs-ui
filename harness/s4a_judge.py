@@ -93,14 +93,17 @@ def check_progress(a: dict[str, Any]) -> list[str]:
     """Done = today's answers since the review screen opened (undo counts down), remaining = queue counts."""
     out = []
     d0 = _p(a, "progress-open").get("toolbar", {}).get("done")
+    s0 = _p(a, "progress-open").get("skips", 0)
     if d0 is None:
         return ["progress not probed"]
     for step, delta in PROGRESS_DELTAS.items():
         p = _p(a, f"progress-{step}")
         t, o = p.get("toolbar", {}), p.get("oracle", {})
         want_done = (o.get("studied_today") or 0) - (o.get("baseline") or 0)
-        if t.get("done") != want_done or t.get("done") != d0 + delta:
-            out.append(f"{step}: done {t.get('done')} (oracle {want_done}, expected {d0 + delta})")
+        # type-in cards skipped with Good on the way are answers too
+        expected = d0 + delta + p.get("skips", 0) - s0
+        if t.get("done") != want_done or t.get("done") != expected:
+            out.append(f"{step}: done {t.get('done')} (oracle {want_done}, expected {expected})")
         if t.get("remaining") != sum(o.get("counts") or []):
             out.append(f"{step}: remaining {t.get('remaining')} != queue {o.get('counts')}")
         if t.get("progress") != f"{t.get('done')} / {(t.get('done') or 0) + (t.get('remaining') or 0)}":

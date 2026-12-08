@@ -75,3 +75,15 @@ def test_kill_switch_must_remove_only_its_own_extra() -> None:
     assert j.check_kill({"probes": probes}) == []
     probes["kill-mark_star"]["toolbar"]["visible"]["progress"] = False  # the wrong extra went away
     assert j.check_kill({"probes": probes}) == ["mark_star off: progress visible=False"]
+
+
+def test_progress_counts_type_in_cards_skipped_with_good() -> None:
+    """A Good given to skip a type-in card on the way (fixture order) is an answer: expected, not a fault."""
+    deltas = dict(j.PROGRESS_DELTAS)
+    for k in ("bury", "undo-bury"):
+        deltas[k] += 1
+    rep = _progress_report(deltas)
+    assert any("bury" in p for p in j.check_progress(rep))
+    for k in ("bury", "undo-bury"):
+        rep["probes"][f"progress-{k}"]["skips"] = 1
+    assert j.check_progress(rep) == []
