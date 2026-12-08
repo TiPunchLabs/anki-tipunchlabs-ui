@@ -11,7 +11,18 @@ Version : Outils > « Anki Modern UI : à propos » affiche la version du module
 - `indicator_retention_7d` : rétention réelle sur ces 7 jours, comptée comme dans les statistiques d'Anki.
 - `indicator_session_estimate` : durée de séance estimée = cartes dues maintenant × secondes par carte récentes.
 - `indicator_mature_per_deck` : part des cartes mûres (intervalle de 21 jours ou plus), par paquet principal.
+- `review_session_progress` : écran de révision, barre d'outils : cartes répondues depuis l'ouverture de l'écran de
+  révision / ce nombre plus les cartes encore en file (comptes d'Anki), avec une fine barre.
+- `review_header` : écran de révision, barre d'outils : le paquet de la carte en cours et les comptes d'Anki
+  (nouvelles + en apprentissage + à réviser). Ces deux fonctions suivent la préférence d'Anki
+  « Afficher le nombre de cartes restantes ».
+- `review_shortcuts_help` : écran de révision : `?` ou le bouton Raccourcis ouvre la liste des raccourcis d'Anki.
+- `review_mark_star` : écran de révision, barre d'outils : une étoile indique si la note est marquée ; un clic
+  lance l'action native d'Anki « Marquer la note » (comme `*`).
+  Ces fonctions de révision ne tournent que si `features.reviewer` est actif ; celles de la barre d'outils
+  demandent aussi `features.theme`.
 - `notices_shown` : avertissements de conflit déjà affichés une fois (tenu par le module).
 
 Les indicateurs sont en lecture seule et calculés en arrière-plan. Les modèles de cartes ne sont jamais
-modifiés et rien n'est écrit dans votre collection.
+modifiés. Le module n'écrit rien lui-même dans votre collection ; l'étoile ne fait que lancer l'action native
+d'Anki « Marquer la note ».

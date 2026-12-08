@@ -19,6 +19,15 @@ REQUIRED_HOOKS: dict[str, tuple[str, ...]] = {
         "state_did_change",
     ),
     "reviewer": ("webview_will_set_content", "webview_did_receive_js_message", "state_did_change"),
+    # S4a review extras (session progress, header, shortcuts help, mark/star): they also need the reviewer.
+    "review_extras": (
+        "top_toolbar_will_set_left_tray_content",
+        "top_toolbar_will_set_right_tray_content",
+        "reviewer_did_show_question",
+        "reviewer_did_show_answer",
+        "operation_did_execute",
+        "state_did_change",
+    ),
 }
 
 KNOWN_CONFLICTS = {"1063901297": "Modern Stats Dashboard"}

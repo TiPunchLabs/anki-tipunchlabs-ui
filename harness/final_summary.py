@@ -9,7 +9,9 @@ Green means:
 - S3c comparator: AC1 (deck screen and, since S3d, overview bands), AC2 figures, AC3 actions, AC4, AC5 timings;
 - S3d French run: the add-on's own strings in French, native strings Anki's own French, about in French;
 - S3d install run: installed by AddonManager.install, files equal to the package members, every screen themed
-  after the restart, the about text names the package version.
+  after the restart, the about text names the package version;
+- S4a review extras (harness.s4a_judge): figures equal Anki's, bars and card viewport unchanged, mark through the
+  native action, help bound to free keys only, each kill switch, French strings; native = add-on end state.
 Usage: uv run python -m harness.final_summary <evidence-dir> <prefix> <package> <out.json>
 """
 
@@ -21,7 +23,7 @@ import zipfile
 from pathlib import Path
 from typing import Any
 
-from harness import s3b_compare, s3c_compare, snapshot
+from harness import s3b_compare, s3c_compare, s4a_judge, snapshot
 
 FR_OWN = {"title": "PAQUETS", "caption": "MES PAQUETS"}
 FR_EXTRAS = ("RÉVISIONS · 7 J", "RÉTENTION RÉELLE · 7 J", "SÉANCE ≈ ESTIMATION", "MÛRES · INTERVALLE ≥ 21 J")
@@ -198,6 +200,9 @@ def main(argv: list[str]) -> int:
             ("c-c", "s3c-report.json"),
             ("d-fr", "s3d-report.json"),
             ("d-pkg-2", "s3d-report.json"),
+            ("4a-n", "s4a-report.json"),
+            ("4a-a", "s4a-report.json"),
+            ("4a-fr", "s4a-report.json"),
         )
     }
     res: dict[str, Any] = {
@@ -206,7 +211,7 @@ def main(argv: list[str]) -> int:
         },
     }
     res["normalized"] = {
-        s: normalized(rep[f"{s}-n"], rep[f"{s}-a"], runs, f"{p}-{s}-n", f"{p}-{s}-a") for s in ("a", "b", "c")
+        s: normalized(rep[f"{s}-n"], rep[f"{s}-a"], runs, f"{p}-{s}-n", f"{p}-{s}-a") for s in ("a", "b", "c", "4a")
     }
     res["s3a"] = check_s3a(rep["a-n"], rep["a-a"]) if rep["a-n"] and rep["a-a"] else {"ok": False}
     res["s3b"] = check_s3b(rep["b-n"], rep["b-a"], runs, p) if rep["b-n"] and rep["b-a"] else {"ok": False}
@@ -215,18 +220,20 @@ def main(argv: list[str]) -> int:
     )
     res["s3d_fr"] = check_fr(rep["d-fr"]) if rep["d-fr"] else {"ok": False}
     res["s3d_install"] = check_install(rep["d-pkg-2"], pkg) if rep["d-pkg-2"] else {"ok": False}
+    four = (rep["4a-n"], rep["4a-a"], rep["4a-fr"])
+    res["s4a"] = s4a_judge.judge(*four) if all(four) else {"ok": False, "problems": "report missing"}
     res["green"] = (
         all(r["ok"] and r["gl_software"] for r in res["runs"].values())
         and all(v["ok"] for v in res["normalized"].values())
-        and all(res[k]["ok"] for k in ("s3a", "s3b", "s3c", "s3d_fr", "s3d_install"))
+        and all(res[k]["ok"] for k in ("s3a", "s3b", "s3c", "s3d_fr", "s3d_install", "s4a"))
     )
     out.write_text(json.dumps(res, indent=2, ensure_ascii=False))
     for k, v in res["runs"].items():
         print(f"run {k}: present={v['present']} ok={v['ok']} gl_software={v['gl_software']}")
     for k, v in res["normalized"].items():
-        print(f"normalized s3{k}: ok={v['ok']} differences={v.get('differences')}")
+        print(f"normalized {k}: ok={v['ok']} differences={v.get('differences')}")
     print(f"s3b: ok={res['s3b']['ok']} r2_io_pages={len(res['s3b'].get('reservation_r2_io_pages', []))}")
-    for k in ("s3a", "s3c", "s3d_fr", "s3d_install"):
+    for k in ("s3a", "s3c", "s3d_fr", "s3d_install", "s4a"):
         print(f"{k}: ok={res[k]['ok']} problems={res[k].get('problems')}")
     print(f"GREEN={res['green']}")
     return 0 if res["green"] else 1

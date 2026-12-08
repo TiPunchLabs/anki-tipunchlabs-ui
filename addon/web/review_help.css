@@ -1,0 +1,61 @@
+/* S4a shortcuts help overlay: its own page in its own dialog (HelpContext), never the card page.
+   Hairline cards on the ground, keys in mono, both themes through tokens.css and Anki's night-mode class.
+   ---- anki-selectors (26.09.5): html.night-mode (tokens.css) ----
+   ---- important-budget: 0 ---- */
+body {
+  margin: 0;
+  background: var(--amu-bg);
+  color: var(--amu-text);
+  font-family: var(--amu-font-sans);
+  font-weight: var(--amu-body-weight);
+  font-size: var(--amu-fs-body);
+}
+.amu-help { padding: 24px 28px 20px; }
+.amu-help h1 {
+  margin: 0 0 18px;
+  font-family: var(--amu-font-mono);
+  font-size: var(--amu-label-size);
+  font-weight: 500;
+  letter-spacing: var(--amu-label-tracking);
+  text-transform: uppercase;
+  color: var(--amu-accent);
+}
+/* Two balanced columns (the card group is long); a hairline frame per group, no group split across columns. */
+.amu-help-grid { columns: 2; column-gap: 14px; }
+.amu-help section {
+  break-inside: avoid;
+  margin: 0 0 14px;
+  padding: 12px 16px 10px;
+  border: 1px solid var(--amu-line-18);
+}
+.amu-help h2 {
+  margin: 0 0 10px;
+  font-family: var(--amu-font-mono);
+  font-size: var(--amu-label-size);
+  font-weight: 400;
+  letter-spacing: var(--amu-label-tracking);
+  text-transform: uppercase;
+  color: var(--amu-text-light);
+}
+.amu-help dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 3px 14px;
+  align-items: center;
+  margin: 0;
+}
+.amu-help dt { white-space: nowrap; }
+.amu-help dd { margin: 0; color: var(--amu-text-muted); font-size: 13px; }
+.amu-help kbd {
+  display: inline-block;
+  min-width: 18px;
+  margin-right: 4px;
+  padding: 1px 6px;
+  font-family: var(--amu-font-mono);
+  font-size: 11px;
+  line-height: 16px;
+  text-align: center;
+  color: var(--amu-text);
+  border: 1px solid var(--amu-line-30);
+}
+.amu-help-note { margin: 0; font-size: 12px; color: var(--amu-text-light); }

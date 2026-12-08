@@ -19,7 +19,7 @@ from aqt.toolbar import TopToolbar
 from aqt.utils import showInfo, tooltip, tr
 from aqt.webview import WebContent
 
-from . import compat, dashboard, features, ground, i18n
+from . import compat, dashboard, features, ground, i18n, review_ui
 from .data import adapters, indicators
 
 PROBE_PREFIX = "amu:probe:"
@@ -47,6 +47,7 @@ class Controller:
         self.review_ground: str | None = None
         self.dash_gen = 0
         self.timings: dict[str, Any] = {}
+        self.review = review_ui.ReviewUI(self.package, self.config, self.log)
 
     # configuration -------------------------------------------------------------------------
     def config(self) -> dict[str, Any]:
@@ -95,7 +96,12 @@ class Controller:
             gui_hooks.webview_did_receive_js_message.remove(self.on_js_message)
             gui_hooks.state_did_change.remove(self.on_state_change)
             self.registered = False
-        self.log(f"active={[f.name for f in self.active()]} hooks_registered={self.registered}")
+        reviewer = self._is_active("reviewer") and "review_extras" in self.caps.allowed
+        self.review.sync(reviewer, self._is_active("theme"))
+        self.log(
+            f"active={[f.name for f in self.active()]} review_extras={sorted(self.review.on)}"
+            f" hooks_registered={self.registered}"
+        )
 
     def refresh_screens(self) -> None:
         """Redraw the toolbar and the current main screen so CSS changes take effect."""
@@ -116,6 +122,7 @@ class Controller:
         if not self._is_active("reviewer"):
             self.review_ground = None
         self.refresh_screens()
+        self.review.push()
 
     def _warn_conflicts(self) -> None:
         """One-time, non-blocking notice per conflicting add-on (remembered in this add-on's config)."""
@@ -138,7 +145,7 @@ class Controller:
             version = str(manifest.get("human_version", "unknown"))
         except (OSError, ValueError):
             version = "unknown"
-        active = ", ".join(f.name for f in self.active()) or i18n.t("none")
+        active = ", ".join([f.name for f in self.active()] + sorted(self.review.on)) or i18n.t("none")
         tested = i18n.t("yes" if self.caps.in_tested_range else "no")
         lines = [
             f"Anki Modern UI {version}",
@@ -192,6 +199,7 @@ class Controller:
             sels = feature.probes.get(type(context).__name__)
             if sels:
                 expected[feature.name] = list(sels)
+        self.review.inject(web_content, context)
         if expected:
             web_content.head += f"<script>window.amuProbe = {json.dumps(expected)};</script>"
             probe = f"/_addons/{self.package}/web/probe.js"
@@ -214,6 +222,7 @@ class Controller:
             self._push_ground()
         if self._is_active("theme") and mw.toolbar and mw.toolbar.web:
             mw.toolbar.web.eval(self._state_js(new_state))
+        self.review.on_state_change(new_state)
 
     def _push_ground(self) -> None:
         """Send the adopted card ground (or its removal) to the reviewer bottom bar and the toolbar."""
@@ -344,6 +353,8 @@ class Controller:
             rgb = ground.parse(message)
             if rgb is not None and self._is_active("reviewer") and mw.state == "review":
                 self.on_ground_report(rgb)
+            return (True, None)
+        if self.review.on_message(message, _context):
             return (True, None)
         if not message.startswith(PROBE_PREFIX):
             return handled

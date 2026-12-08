@@ -37,6 +37,14 @@ def _prefs_theme(index: int) -> dict:
     return {"theme_index": index}
 
 
+def _prefs_due_counts(on: bool) -> dict:
+    """Preferences > Review > Show remaining card count, set and saved through the dialog (the native path)."""
+    dlg = aqt.dialogs.open("Preferences", mw)
+    dlg.form.showProgress.setChecked(on)
+    dlg.accept()
+    return {"dueCounts": mw.col.get_config("dueCounts")}
+
+
 def _write_config(addon: str, conf: dict) -> dict:
     mgr = mw.addonManager
     mgr.writeConfig(addon, conf)
@@ -68,7 +76,57 @@ def _controller_state() -> dict:
         "stepped_back": list(getattr(ctl.caps, "stepped_back", [])),
         "timings": dict(getattr(ctl, "timings", {})),
         "notices_shown": list(ctl.config().get("notices_shown", [])),
+        "review_extras": sorted(getattr(getattr(ctl, "review", None), "on", set())),
     }
+
+
+def _bound_keys() -> list[str]:
+    """Every key sequence the main window answers to now: enabled QShortcuts (global, state and add-on ones) and
+    menu action shortcuts, in Qt's portable notation."""
+    from aqt.qt import QAction, QKeySequence, QShortcut
+
+    keys = {s.key().toString(QKeySequence.SequenceFormat.PortableText) for s in mw.findChildren(QShortcut) if s.isEnabled()}
+    for act in mw.findChildren(QAction):
+        for seq in act.shortcuts():
+            keys.add(seq.toString(QKeySequence.SequenceFormat.PortableText))
+    keys.discard("")
+    return sorted(keys)
+
+
+def _review_extras() -> dict:
+    """Test-only, read-only: the S4a extras' oracle. Anki's own figures for the current card (deck, queue counts,
+    today's answers, the note's marked tag), the add-on's help keys against the keys Anki binds, open windows."""
+    import sys
+
+    from aqt.qt import QKeySequence
+
+    main = sys.modules.get("anki_modern_ui.main")
+    ctl = main.controller if main is not None else None  # None in the native run
+    col = mw.col
+    card = getattr(mw.reviewer, "card", None) if mw.state == "review" else None
+    start_ms = (col.sched.day_cutoff - 86_400) * 1000  # rslib studied_today.sql, as the add-on's adapter reads it
+    studied = col.db.scalar("select count() from revlog where id > ? and type != 4 and type != 5", start_ms)
+    out: dict = {
+        "on": sorted(ctl.review.on) if ctl else [],
+        "state": mw.state,
+        "counts": list(col.sched.counts()) if card is not None else None,
+        "studied_today": studied,
+        "baseline": ctl.review.baseline if ctl else None,
+        "due_counts_pref": bool(col.get_config("dueCounts", True)),
+        "windows": _windows(),
+        "bound": _bound_keys(),
+    }
+    if card is not None:
+        out["deck"] = col.decks.name(card.current_deck_id())
+        out["marked"] = col.get_note(card.nid).has_tag("marked")
+    if ctl is None:
+        return out
+    rx = sys.modules["anki_modern_ui.review_extras"]
+    portable = lambda k: QKeySequence(k).toString(QKeySequence.SequenceFormat.PortableText)
+    listed = rx.help_keys(ctl.review.sections())
+    out["help_keys"] = listed
+    out["help_unbound"] = [k for k in listed if portable(k) not in out["bound"]]
+    return out
 
 
 def _gl_state() -> dict:
@@ -271,6 +329,12 @@ def _handle(cmd: dict) -> dict:
         return _trigger_menu(str(cmd["text"]))
     if op == "install_package":
         return _install_package(str(cmd["path"]))
+    if op == "review_extras":
+        return _review_extras()
+    if op == "bound_keys":
+        return {"bound": _bound_keys(), "windows": _windows()}
+    if op == "prefs_due_counts":
+        return _prefs_due_counts(bool(cmd["on"]))
     if op == "window_text":
         return _window_text(str(cmd["title"]))
     return {"error": f"unknown op {op}"}
