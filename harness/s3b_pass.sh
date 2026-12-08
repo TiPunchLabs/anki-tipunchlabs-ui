@@ -43,6 +43,6 @@ for d in diff[:20]:
     print("  ", d)
 PY
 uv run python -m harness.s3b_compare "$EV/runs/$P-n/s3b-report.json" "$EV/runs/$P-a/s3b-report.json" \
-  "$EV/$P-compare.json" >> "$LOG" 2>&1; echo "$(date -u +%FT%TZ) compare exit=$?" >> "$LOG"
+  "$EV/$P-compare.json" >> "$LOG" 2>&1; rc=$?; echo "$(date -u +%FT%TZ) compare exit=$rc" >> "$LOG"
 fi
 echo "$(date -u +%FT%TZ) end" >> "$LOG"

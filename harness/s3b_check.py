@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import sys
 import time
 import traceback
@@ -41,7 +42,7 @@ CARD_JS = """(() => { const r = getComputedStyle(document.documentElement), qa =
   return {vars, bodyBg: getComputedStyle(document.body).backgroundColor, bodyColor: getComputedStyle(document.body).color,
           bodyClass: document.body.className, htmlClass: document.documentElement.className,
           htmlStyle: document.documentElement.getAttribute('style'), bodyStyle: document.body.getAttribute('style'),
-          qaHtml: qa ? qa.innerHTML : null, qaStyles: styles,
+          qaHtml: qa ? qa.innerHTML : null, qaStyles: styles, viewport: [window.innerWidth, window.innerHeight],
           amuLinks: [...document.querySelectorAll('link[href*="anki_modern_ui"]')].map(l => l.href.split('/').pop()),
           amuScripts: [...document.querySelectorAll('script[src*="anki_modern_ui"]')].map(l => l.src.split('/').pop())};
 })()""".replace("__VARS__", json.dumps(list(CARD_VARS)))
@@ -63,7 +64,12 @@ def _digest(card: dict[str, Any]) -> dict[str, Any]:
     """Card page probe with the template output reduced to hashes (full text kept out of the report)."""
     out = {k: v for k, v in card.items() if k not in ("qaHtml", "qaStyles")}
     out["qaHtml_sha256"] = hashlib.sha256((card["qaHtml"] or "").encode()).hexdigest()
+    # Same output with every number masked: tells sizes computed from the viewport from any other change.
+    out["qaHtml_masked_sha256"] = hashlib.sha256(re.sub(r"\d+(\.\d+)?", "#", card["qaHtml"] or "").encode()).hexdigest()
     out["qaStyles_sha256"] = hashlib.sha256("\n".join(card["qaStyles"]).encode()).hexdigest()
+    out["qaStyles_masked_sha256"] = hashlib.sha256(
+        re.sub(r"\d+(\.\d+)?", "#", "\n".join(card["qaStyles"])).encode()
+    ).hexdigest()
     out["qaStyles_count"] = len(card["qaStyles"])
     return out
 
@@ -314,10 +320,12 @@ def shortcuts(s: Session, report: dict[str, Any]) -> None:
         cid = state(s)["card"]["cid"]
         press(s, name, key, lambda b, a, c=cid, q=queue: not _same_card(b, a) and _queue_of(s, c) == q, log)
         log[-1]["acted_card_queue"] = _queue_of(s, cid)
+        focus_card_area(s)  # the next card may be a type-in card whose focused input would take the `u`
         press(s, "u (undo)", "u", lambda b, a, c=cid: _queue_of(s, c) >= 0, log)
         log[-1]["acted_card_queue"] = _queue_of(s, cid)
     to_question(s)
     press(s, "Ctrl+Delete (delete note)", "ctrl+Delete", lambda b, a: a["notes"] == b["notes"] - 1, log)
+    focus_card_area(s)
     press(s, "u (undo delete)", "u", lambda b, a: a["notes"] == b["notes"] + 1, log)
     for name, key in (("t (statistics)", "t"), ("b (browse)", "b"), ("a (add)", "a")):
         to_question(s)

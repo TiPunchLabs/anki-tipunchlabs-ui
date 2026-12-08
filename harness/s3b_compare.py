@@ -23,6 +23,9 @@ from typing import Any
 from addon import ground
 
 ADDON_ONLY = ("amuLinks", "amuScripts")
+# Written by Anki itself from the chrome geometry, not by the card: reported, compared apart (see below).
+GEOMETRY = ("viewport", "bodyStyle")
+BG_POS = re.compile(r"background-position-y: -?\d+px;\s*")
 
 
 def card_pages(rep: dict[str, Any]) -> dict[str, dict[str, Any]]:
@@ -52,16 +55,35 @@ def _strip_due(state: Any) -> Any:
 
 def compare_cards(n: dict[str, Any], a: dict[str, Any]) -> dict[str, Any]:
     """AC3: per captured card page, the fields that differ (add-on lists excepted)."""
+    """AC3: per captured card page, the fields that differ (add-on lists excepted).
+
+    Anki writes the body's background-position-y from the toolbar height, and sizes computed by card scripts
+    (Image Occlusion) follow the card viewport, which the taller add-on bars reduce. Such pages are listed under
+    `viewport_dependent` (output equal once numbers are masked, viewports different), not as differences.
+    """
     cn, ca = card_pages(n), card_pages(a)
-    diffs = {}
+    diffs: dict[str, list[str]] = {}
+    viewport: dict[str, dict[str, Any]] = {}
     for key in sorted(set(cn) | set(ca)):
         if key not in cn or key not in ca:
             diffs[key] = ["missing in one run"]
             continue
-        bad = [k for k in sorted(set(cn[key]) | set(ca[key])) if k not in ADDON_ONLY and cn[key].get(k) != ca[key].get(k)]
-        if bad:
+        x, y = cn[key], ca[key]
+        bad = [k for k in sorted(set(x) | set(y)) if k not in ADDON_ONLY + GEOMETRY and x.get(k) != y.get(k)]
+        if BG_POS.sub("", x.get("bodyStyle") or "") != BG_POS.sub("", y.get("bodyStyle") or ""):
+            bad.append("bodyStyle")
+        sized = (
+            bool(bad)
+            and set(bad) <= {"qaHtml_sha256", "qaStyles_sha256"}
+            and x.get("qaHtml_masked_sha256") == y.get("qaHtml_masked_sha256")
+            and x.get("qaStyles_masked_sha256") == y.get("qaStyles_masked_sha256")
+        )
+        if sized and x.get("viewport") != y.get("viewport"):
+            viewport[key] = {"native": x.get("viewport"), "addon": y.get("viewport")}
+        elif bad:
             diffs[key] = bad
-    return {"pages": len(cn), "differences": diffs}
+    geometry = sorted({(str(cn[k].get("viewport")), str(ca[k].get("viewport"))) for k in cn if k in ca})
+    return {"pages": len(cn), "differences": diffs, "viewport_dependent": viewport, "viewports_native_addon": geometry}
 
 
 def compare_shortcuts(n: dict[str, Any], a: dict[str, Any]) -> dict[str, Any]:
