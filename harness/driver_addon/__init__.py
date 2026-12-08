@@ -2,7 +2,9 @@
 
 Polls a command folder given by AMU_DRIVER_DIR and performs Qt-level actions through the same
 functions the native dialogs call: Preferences theme combo, ConfigEditor save (writeConfig + the
-add-on's config-updated action), Add-ons dialog toggle and delete. It never touches the collection.
+add-on's config-updated action), Add-ons dialog toggle and delete, a window's close() (what a window
+manager's close button does; :72 has none). It never writes to the collection; S3b reads card and
+collection state to observe what native shortcuts did.
 """
 
 from __future__ import annotations
@@ -88,6 +90,77 @@ def _gl_state() -> dict:
     return out
 
 
+def _card(cid: int) -> dict:
+    """Test-only, read-only: scheduling state of one card and its note."""
+    c = mw.col.get_card(cid)
+    n = c.note()
+    return {
+        "cid": c.id,
+        "nid": n.id,
+        "notetype": n.note_type()["name"],
+        "queue": c.queue,
+        "type": c.type,
+        "flags": c.user_flag(),
+        "due": c.due,
+        "tags": sorted(n.tags),
+        "reps": c.reps,
+    }
+
+
+def _is_window(w: object) -> bool:
+    """A visible top-level window other than the main window; tooltips and popups are not windows."""
+    from aqt.qt import Qt
+
+    return w.isVisible() and w is not mw and w.windowType() not in (Qt.WindowType.ToolTip, Qt.WindowType.Popup)
+
+
+def _windows() -> list[str]:
+    from aqt.qt import QApplication
+
+    return sorted(w.windowTitle() for w in QApplication.topLevelWidgets() if _is_window(w))
+
+
+def _review_state() -> dict:
+    """Test-only, read-only: main window and reviewer state, current card, collection counts, open windows."""
+    from aqt.qt import QApplication
+
+    r = mw.reviewer
+    out: dict = {
+        "state": mw.state,
+        "reviewer_state": getattr(r, "state", None) if mw.state == "review" else None,
+        "auto_advance": bool(getattr(r, "auto_advance_enabled", False)),
+        "revlog": mw.col.db.scalar("select count() from revlog"),
+        "notes": mw.col.note_count(),
+        "cards": mw.col.card_count(),
+        "windows": _windows(),
+        "popup": bool(QApplication.activePopupWidget()),
+        "undo": mw.col.undo_status().undo,
+        "last_ease": mw.col.db.scalar("select ease from revlog order by id desc limit 1"),
+    }
+    if mw.state == "review" and r.card is not None:
+        out["card"] = _card(r.card.id)
+    return out
+
+
+def _close_window(title: str) -> dict:
+    """Close one top-level window by title, through its close() (the window manager's close path)."""
+    from aqt.qt import QApplication
+
+    found = [w for w in QApplication.topLevelWidgets() if _is_window(w) and w.windowTitle() == title]
+    for w in found:
+        w.close()
+    return {"closed": len(found), "windows": _windows()}
+
+
+def _close_popup() -> dict:
+    from aqt.qt import QApplication
+
+    p = QApplication.activePopupWidget()
+    if p is not None:
+        p.close()
+    return {"closed": p is not None}
+
+
 def _handle(cmd: dict) -> dict:
     op = cmd["op"]
     if op == "state":
@@ -108,6 +181,14 @@ def _handle(cmd: dict) -> dict:
         return _controller_state()
     if op == "gl_state":
         return _gl_state()
+    if op == "review_state":
+        return _review_state()
+    if op == "card":
+        return _card(int(cmd["cid"]))
+    if op == "close_window":
+        return _close_window(str(cmd["title"]))
+    if op == "close_popup":
+        return _close_popup()
     return {"error": f"unknown op {op}"}
 
 
