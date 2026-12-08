@@ -79,6 +79,7 @@ def pages_by_role(port: int) -> dict[str, dict[str, Any]]:
                 " if (document.querySelector('tr.deck')) return 'deckbrowser';"
                 " if (g('study') || document.querySelector('.congrats, #congrats')) return 'overview';"
                 " if (g('outer')) return 'bottom';"
+                " if (document.querySelector('.amu-help')) return 'help';"
                 " return 'other:' + location.pathname; })()"
             )
             target["h"] = p.eval("window.innerHeight")
