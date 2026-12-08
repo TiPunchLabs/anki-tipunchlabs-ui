@@ -1,4 +1,4 @@
-"""Anki Modern UI (POC): hooks-only TiPunch Labs reskin. AGPL-3.0-or-later."""
+"""Anki Modern UI: hooks-only TiPunch Labs reskin of Anki 26.09. AGPL-3.0-or-later."""
 
 from __future__ import annotations
 
