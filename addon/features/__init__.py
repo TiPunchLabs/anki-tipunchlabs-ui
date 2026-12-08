@@ -72,7 +72,7 @@ DECK_SCREEN = Feature(
     name="deck_screen",
     contexts=(DeckBrowser, DeckBrowserBottomBar),
     css=(*BASE_CSS, "web/theme.css"),
-    context_css={DeckBrowser: ("web/deck_screen.css",)},
+    context_css={DeckBrowser: ("web/deck_screen.css", "web/dashboard.css")},
     probes={"DeckBrowser": ("tr.deck", "a.deck", ".gears", "#studiedToday")},
     owns=(DeckBrowser, DeckBrowserBottomBar),
 )

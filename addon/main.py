@@ -4,21 +4,35 @@ from __future__ import annotations
 
 import html
 import json
+import time
+from pathlib import Path
 from typing import Any
 
+import aqt
 from aqt import gui_hooks, mw
 from aqt.deckbrowser import DeckBrowser, DeckBrowserContent
+from aqt.operations import QueryOp
+from aqt.qt import QAction, qconnect
 from aqt.reviewer import ReviewerBottomBar
 from aqt.theme import theme_manager
 from aqt.toolbar import TopToolbar
-from aqt.utils import tooltip
+from aqt.utils import showInfo, tooltip, tr
 from aqt.webview import WebContent
 
-from . import compat, features, ground
-from .data import adapters
+from . import compat, dashboard, features, ground
+from .data import adapters, indicators
 
 PROBE_PREFIX = "amu:probe:"
 LOG_PREFIX = "[anki-modern-ui]"
+# D-S3-SCOPE-PULL: one switch per pulled indicator (config key -> indicator)
+EXTRA_SWITCHES = {
+    "indicator_activity_7d": "activity",
+    "indicator_retention_7d": "retention",
+    "indicator_session_estimate": "estimate",
+    "indicator_mature_per_deck": "mature",
+}
+RENDER_BUDGET_MS = 50.0  # main-thread work the deck screen adds to a render (fixture F)
+EXTRAS_BUDGET_MS = 300.0  # background query of the pulled indicators (fixture F)
 
 
 class Controller:
@@ -31,6 +45,8 @@ class Controller:
         self.probe_failed: set[str] = set()
         self.registered = False
         self.review_ground: str | None = None
+        self.dash_gen = 0
+        self.timings: dict[str, Any] = {}
 
     # configuration -------------------------------------------------------------------------
     def config(self) -> dict[str, Any]:
@@ -60,6 +76,7 @@ class Controller:
         )
         if self.caps.conflicts:
             gui_hooks.main_window_did_init.append(self._warn_conflicts)
+        self._add_about_action()
         self.sync_hooks()
 
     def sync_hooks(self) -> None:
@@ -85,6 +102,12 @@ class Controller:
             return
         mw.toolbar.draw()
         mw.reset()
+        # mw.reset() only marks the deck browser and overview for a refresh when the main window has focus;
+        # a kill switch saved from the config dialog must redraw the screen now.
+        if mw.state == "deckBrowser":
+            mw.deckBrowser.refresh()
+        elif mw.state == "overview":
+            mw.overview.refresh()
 
     def on_config_updated(self, _conf: Any) -> None:
         """Kill switches: re-evaluate features after the config dialog saved."""
@@ -94,8 +117,44 @@ class Controller:
         self.refresh_screens()
 
     def _warn_conflicts(self) -> None:
-        names = ", ".join(self.caps.conflicts)
-        tooltip(f"Anki Modern UI: possible conflict with {names}", period=6000)
+        """One-time, non-blocking notice per conflicting add-on (remembered in this add-on's config)."""
+        conf = self.config()
+        shown = list(conf.get("notices_shown", []))
+        new = [c for c in self.caps.conflicts if c not in shown]
+        self.log(f"conflicts={self.caps.conflicts} stepped_back={self.caps.stepped_back} notice={bool(new)}")
+        if not new:
+            return
+        steps = (
+            " The Modern UI deck screen steps back; the theme and the reviewer stay on." if self.caps.stepped_back else ""
+        )
+        tooltip(f"Anki Modern UI: {', '.join(new)} is enabled.{steps}", period=8000)
+        conf["notices_shown"] = shown + new
+        mw.addonManager.writeConfig(self.module, conf)
+
+    # about ---------------------------------------------------------------------------------
+    def about_text(self) -> str:
+        """Honest version line: this add-on's version (its manifest) and the running Anki."""
+        try:
+            manifest = json.loads((Path(__file__).parent / "manifest.json").read_text(encoding="utf-8"))
+            version = str(manifest.get("human_version", "unknown"))
+        except (OSError, ValueError):
+            version = "unknown"
+        active = ", ".join(f.name for f in self.active()) or "none"
+        lines = [
+            f"Anki Modern UI {version}",
+            f"Anki {aqt.appVersion} (tested range 26.09.x: {'yes' if self.caps.in_tested_range else 'no'})",
+            f"Active features: {active}",
+        ]
+        if self.caps.conflicts:
+            lines.append(f"Conflicting add-ons enabled: {', '.join(self.caps.conflicts)}")
+        if self.caps.stepped_back:
+            lines.append(f"Stepped back for them: {', '.join(self.caps.stepped_back)}")
+        return "\n".join(lines)
+
+    def _add_about_action(self) -> None:
+        action = QAction("Anki Modern UI: about", mw)
+        qconnect(action.triggered, lambda: showInfo(self.about_text(), title="Anki Modern UI"))
+        mw.form.menuTools.addAction(action)
 
     # hooks ---------------------------------------------------------------------------------
     def on_set_content(self, web_content: WebContent, context: Any) -> None:
@@ -165,27 +224,109 @@ class Controller:
         self._push_ground()
 
     def on_deck_browser_render(self, _browser: DeckBrowser, content: DeckBrowserContent) -> None:
-        """Append the 'today' block built from native figures (deck_screen feature only)."""
-        if "deck_screen" not in {f.name for f in self.active()}:
+        """Dashboard (deck_screen feature only): header, tiles and deck card title from native figures; the
+        pulled 7-day indicators are filled in by a background query."""
+        if not self._is_active("deck_screen") or mw.col is None:
             return
-        if not self.config().get("deck_screen_today_block", True) or mw.col is None:
-            return
-        today = adapters.studied_today(mw.col)
-        new, learn, review = adapters.due_totals(mw.col)
-        minutes = round(today.seconds / 60)
-        content.stats += (
-            '<section id="amu-today" class="amu-today" '
-            f'data-cards="{today.cards}" data-seconds="{today.seconds:.3f}" '
-            f'data-new="{new}" data-learn="{learn}" data-review="{review}">'
-            '<div class="amu-today__item"><span class="amu-label">Today</span>'
-            f'<span class="amu-value">{today.cards}</span><span class="amu-unit">cards</span></div>'
-            '<div class="amu-today__item"><span class="amu-label">Time</span>'
-            f'<span class="amu-value">{minutes}</span><span class="amu-unit">min</span></div>'
-            '<div class="amu-today__item"><span class="amu-label">Due now</span>'
-            f'<span class="amu-value"><span class="new-count">{new}</span> · '
-            f'<span class="learn-count">{learn}</span> · <span class="review-count">{review}</span></span>'
-            "</div></section>"
+        t0 = time.perf_counter()
+        conf = self.config()
+        col = mw.col
+        tree = col.sched.deck_due_tree()
+        tops = [(int(n.deck_id), n.name) for n in tree.children]
+        new = sum(n.new_count for n in tree.children)
+        learn = sum(n.learn_count for n in tree.children)
+        review = sum(n.review_count for n in tree.children)
+        today = adapters.studied_today(col)
+        current, current_name = self.study_target(tree, int(col.decks.get_current_id()))
+        fig = dashboard.Figures(
+            new=new,
+            learning=learn,
+            review=review,
+            studied_cards=today.cards,
+            studied_seconds=today.seconds,
+            decks=len(tops),
+            current_deck=current_name,
+            current_deck_id=int(current) if current_name is not None else None,
         )
+        labels = self.labels()
+        want = [key for cfg, key in EXTRA_SWITCHES.items() if conf.get(cfg, True)]
+        content.tree = dashboard.caption(labels) + content.tree
+        content.stats += dashboard.stats(fig, labels, tiles=conf.get("deck_screen_today_block", True))
+        content.stats += dashboard.extras_placeholder(want, labels)
+        self.timings["render_main_ms"] = round((time.perf_counter() - t0) * 1000, 2)
+        self.timings["render_budget_ms"] = RENDER_BUDGET_MS
+        if want:
+            self._query_extras(set(want), new + learn + review, tops, labels)
+
+    @classmethod
+    def study_target(cls, tree: Any, current: int) -> tuple[int, str | None]:
+        """Deck the primary action studies: the current deck when the list shows it, otherwise (a fresh profile
+        selects the hidden Default deck) the first top-level deck with cards due, else the first one."""
+        shown = cls._deck_nodes(tree)
+        name = next((n for did, n in shown if did == current), None)
+        if name is not None:
+            return current, name
+        tops = list(tree.children)
+        due = [n for n in tops if n.new_count + n.learn_count + n.review_count] or tops
+        return (int(due[0].deck_id), due[0].name) if due else (current, None)
+
+    @staticmethod
+    def _deck_nodes(tree: Any) -> list[tuple[int, str]]:
+        """Every deck shown in the tree (id, full name)."""
+        out: list[tuple[int, str]] = []
+
+        def walk(node: Any, prefix: str) -> None:
+            for child in node.children:
+                name = f"{prefix}::{child.name}" if prefix else child.name
+                out.append((int(child.deck_id), name))
+                walk(child, name)
+
+        walk(tree, "")
+        return out
+
+    def labels(self) -> dashboard.Labels:
+        """Anki's own translations where one exists."""
+        try:
+            return dashboard.Labels(
+                title=tr.actions_decks(),
+                due=tr.decks_review_header(),
+                new=tr.actions_new(),
+                learning=tr.decks_learn_header(),
+                studied=tr.statistics_today_title(),
+                study=tr.decks_study(),
+            )
+        except AttributeError:
+            return dashboard.Labels()
+
+    def _query_extras(self, want: set[str], due: int, tops: list[tuple[int, str]], labels: dashboard.Labels) -> None:
+        """Compute the pulled indicators off the UI thread; drop stale results (a newer render)."""
+        self.dash_gen += 1
+        gen = self.dash_gen
+        order = [k for k in dashboard.EXTRAS_KEYS if k in want]
+
+        def op(col: Any) -> indicators.Extras:
+            t0 = time.perf_counter()
+            ex = indicators.compute(col, want, due, tops)
+            ex.timings_ms["total"] = round((time.perf_counter() - t0) * 1000, 2)
+            return ex
+
+        def fill(block: str) -> None:
+            if gen != self.dash_gen or mw.col is None or mw.state != "deckBrowser":
+                return
+            mw.deckBrowser.web.eval(dashboard.replace_js(block))
+
+        def success(ex: indicators.Extras) -> None:
+            self.timings["extras_ms"] = ex.timings_ms
+            self.timings["extras_budget_ms"] = EXTRAS_BUDGET_MS
+            if ex.timings_ms.get("total", 0) > EXTRAS_BUDGET_MS:
+                self.log(f"indicators over budget: {ex.timings_ms}")
+            fill(dashboard.extras(ex, order, labels))
+
+        def failure(exc: Exception) -> None:
+            self.log(f"indicators failed: {exc!r}")
+            fill(dashboard.extras(None, order, labels, failed=True))
+
+        QueryOp(parent=mw, op=op, success=success).failure(failure).run_in_background()
 
     def on_js_message(self, handled: tuple[bool, Any], message: str, _context: Any) -> tuple[bool, Any]:
         """Probe and ground channels. Card JavaScript can call pycmd too, so payloads are validated strictly."""

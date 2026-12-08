@@ -2,7 +2,7 @@
    The table reads as a DS card (card ground, 1px hairline, no radius, no shadow); rows are hairline-ruled,
    hover = ink wash, current deck = 2px lime marker; counts mono with the muted state hues; native collapse,
    gear (shown on hover/current as natively), drag rows and #studiedToday kept.
-   The S2 "today" block (amu-today, rendered by main.py) is shown as DS tiles with 2px seams.
+   The dashboard blocks main.py adds (header, tiles, card title, 7-day indicators) are styled in dashboard.css.
    ---- anki-selectors (26.09.5): center, table, th, tr.deck, td.decktd, tr.top-level-drag-row, a.deck, .collapse, .gears, .opts, .count,
         .current, .drag-hover, .new-count, .learn-count, .review-count, .zero-count,
         #studiedToday, body.fancy ----
@@ -81,29 +81,3 @@ tr.drag-hover td { border-bottom: 1px solid var(--amu-accent); }
   color: var(--amu-text-light);
   text-align: start;
 }
-/* S2 today block, as seamed DS tiles on the measure */
-.amu-today {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--amu-seam);
-  margin: 24px 0 0;
-}
-.amu-today__item {
-  background: var(--amu-card);
-  border: 1px solid var(--amu-line-18);
-  padding: var(--amu-tile-pad);
-  text-align: start;
-}
-.amu-label {
-  display: block;
-  font-family: var(--amu-font-mono);
-  font-size: var(--amu-label-size);
-  letter-spacing: var(--amu-label-tracking);
-  text-transform: uppercase;
-  color: var(--amu-text-light);
-  margin-bottom: 10px;
-}
-.amu-value { font-family: var(--amu-font-sans); font-size: var(--amu-fs-figure); font-weight: 500; line-height: 1;
-  color: var(--amu-text); font-variant-numeric: tabular-nums; }
-.amu-unit { font-family: var(--amu-font-mono); font-size: var(--amu-label-size); margin-left: 8px;
-  color: var(--amu-text-light); text-transform: uppercase; letter-spacing: 0.2em; }

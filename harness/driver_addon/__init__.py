@@ -61,7 +61,14 @@ def _controller_state() -> dict:
     import sys
 
     ctl = sys.modules["anki_modern_ui.main"].controller
-    return {"active": [f.name for f in ctl.active()], "probe_failed": sorted(ctl.probe_failed)}
+    return {
+        "active": [f.name for f in ctl.active()],
+        "probe_failed": sorted(ctl.probe_failed),
+        "conflicts": list(ctl.caps.conflicts),
+        "stepped_back": list(getattr(ctl.caps, "stepped_back", [])),
+        "timings": dict(getattr(ctl, "timings", {})),
+        "notices_shown": list(ctl.config().get("notices_shown", [])),
+    }
 
 
 def _gl_state() -> dict:
@@ -161,6 +168,65 @@ def _close_popup() -> dict:
     return {"closed": p is not None}
 
 
+def _deck_state() -> dict:
+    """Test-only, read-only: main-window state, current deck, deck names and collapsed flags, windows."""
+    from aqt.qt import QApplication
+
+    col = mw.col
+    cur = col.decks.get_current_id()
+    return {
+        "state": mw.state,
+        "current": [int(cur), col.decks.name(cur)],
+        "decks": sorted(n.name for n in col.decks.all_names_and_ids()),
+        "collapsed": {d["name"]: bool(d.get("collapsed")) for d in col.decks.all() if "::" not in d["name"]},
+        "windows": _windows(),
+        "popup": bool(QApplication.activePopupWidget()),
+        "revlog": col.db.scalar("select count() from revlog"),
+    }
+
+
+def _oracle() -> dict:
+    """Test-only, read-only: Anki's own figures for the S3c indicators (Statistics backend and search)."""
+    col = mw.col
+    tree = col.sched.deck_due_tree()
+    g = col._backend.graphs(search="", days=7)
+    w = g.true_retention.week
+    reviews = {k: v.learn + v.relearn + v.young + v.mature + v.filtered for k, v in g.reviews.count.items()}
+    mature = []
+    for n in tree.children:
+        q = f'deck:"{n.name}"'
+        mature.append([int(n.deck_id), len(col.find_cards(q + " prop:ivl>=21")), len(col.find_cards(q))])
+    return {
+        "due": [
+            sum(c.new_count for c in tree.children),
+            sum(c.learn_count for c in tree.children),
+            sum(c.review_count for c in tree.children),
+        ],
+        "studied_today": col.studied_today(),
+        "activity": [reviews.get(d, 0) for d in range(-6, 1)],
+        "retention": [w.young_passed + w.mature_passed, w.young_failed + w.mature_failed],
+        "mature": mature,
+        "top_decks": [[int(n.deck_id), n.name] for n in tree.children],
+        "current": int(col.decks.get_current_id()),
+    }
+
+
+def _trigger_menu(text: str) -> dict:
+    """Trigger a Tools menu action by its text, after this handler returns (a modal must not block the poll)."""
+    acts = [a for a in mw.form.menuTools.actions() if a.text() == text]
+    if acts:
+        QTimer.singleShot(100, acts[0].trigger)
+    return {"found": len(acts)}
+
+
+def _window_text(title: str) -> dict:
+    """Test-only, read-only: the text a message box shows (showInfo uses a QMessageBox)."""
+    from aqt.qt import QApplication
+
+    found = [w for w in QApplication.topLevelWidgets() if _is_window(w) and w.windowTitle() == title]
+    return {"found": len(found), "text": found[0].text() if found and hasattr(found[0], "text") else None}
+
+
 def _handle(cmd: dict) -> dict:
     op = cmd["op"]
     if op == "state":
@@ -189,6 +255,14 @@ def _handle(cmd: dict) -> dict:
         return _close_window(str(cmd["title"]))
     if op == "close_popup":
         return _close_popup()
+    if op == "deck_state":
+        return _deck_state()
+    if op == "oracle":
+        return _oracle()
+    if op == "trigger_menu":
+        return _trigger_menu(str(cmd["text"]))
+    if op == "window_text":
+        return _window_text(str(cmd["title"]))
     return {"error": f"unknown op {op}"}
 
 

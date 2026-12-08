@@ -1,0 +1,167 @@
+/* Deck screen feature, dashboard (S3c, from the S3a prototype): header (V2), indicator tiles (V3), deck card
+   title (V4), lime primary study action (V5) and the 7-day indicators (D-S3-SCOPE-PULL). Loaded after
+   deck_screen.css. The deck browser <center> becomes a flex column so the blocks appended to content.stats
+   show above the native table; #studiedToday stays in the DOM (probe anchor), visually hidden because the
+   "today" tile carries the same native figure. The page fills at least the view height and the 7-day block
+   sits at its foot, so no empty band is left under short deck lists (V8).
+   ---- anki-selectors (26.09.5): body > center, table, br, body.fancy, #studiedToday ----
+   ---- important-budget: 4 (.amu-primary fill and colour over the generic button rule, hover) ---- */
+/* the native deck browser body keeps a 30px top and 15px bottom margin (css/deckbrowser.css, 26.09.5) */
+body > center {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100vh - 45px);
+}
+body > center > br { display: none; }
+.amu-head { order: -3; }
+.amu-tiles { order: -2; }
+body > center > table { order: -1; }
+.amu-extras { order: 1; margin-top: auto; }
+#studiedToday {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.amu-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 28px;
+  margin: 0 0 28px;
+  text-align: start;
+}
+.amu-head__title {
+  margin: 0;
+  font-size: var(--amu-fs-title);
+  line-height: 0.95;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  color: var(--amu-text);
+}
+.amu-head__sub {
+  margin: 12px 0 0;
+  font-family: var(--amu-font-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  color: var(--amu-text-light);
+}
+body:not(.card) .amu-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 48px;
+  padding: 0 28px;
+  font-weight: 500;
+  background: var(--amu-accent) !important;
+  color: var(--amu-on-accent) !important;
+  border-color: var(--amu-accent) !important;
+}
+body:not(.card) .amu-primary:hover { background: var(--amu-accent-hover) !important; }
+.amu-primary__deck { text-transform: none; letter-spacing: 0.04em; }
+
+.amu-tiles,
+.amu-extras {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--amu-seam);
+  margin: 0 0 28px;
+}
+.amu-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  padding: var(--amu-tile-pad);
+  background: var(--amu-card);
+  border: 1px solid var(--amu-line-18);
+  text-align: start;
+}
+.amu-tile__label {
+  font-family: var(--amu-font-mono);
+  font-size: var(--amu-label-size);
+  letter-spacing: var(--amu-label-tracking);
+  text-transform: uppercase;
+  color: var(--amu-text-light);
+}
+.amu-tile--review .amu-tile__label::before,
+.amu-tile--new .amu-tile__label::before,
+.amu-tile--learn .amu-tile__label::before {
+  content: "\25A0";
+  margin-right: 10px;
+  letter-spacing: 0;
+}
+.amu-tile--review .amu-tile__label::before { color: var(--amu-review); }
+.amu-tile--new .amu-tile__label::before { color: var(--amu-new); }
+.amu-tile--learn .amu-tile__label::before { color: var(--amu-learn); }
+.amu-tile__figure {
+  font-size: var(--amu-fs-figure);
+  font-weight: 500;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--amu-text);
+}
+.amu-tile__unit {
+  margin-left: 10px;
+  font-family: var(--amu-font-mono);
+  font-size: var(--amu-label-size);
+  font-weight: 400;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--amu-text-light);
+}
+.amu-pending { color: var(--amu-text-light); }
+
+.amu-card-title {
+  caption-side: top;
+  padding: 18px 20px 6px;
+  text-align: start;
+  font-family: var(--amu-font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: var(--amu-label-tracking);
+  text-transform: uppercase;
+  color: var(--amu-text);
+  background: var(--amu-card);
+  border: 1px solid var(--amu-line-18);
+  border-bottom: 0;
+}
+/* the caption carries the card's top edge, so the table's own top edge goes */
+body.fancy table:has(> .amu-card-title),
+table:has(> .amu-card-title) { border-top: 0; padding-top: 0; }
+
+/* 7-day indicators: a hairline-ruled band at the foot of the page; strip and mature list get double width */
+.amu-extras {
+  grid-template-columns: 2fr 1fr 1fr 2fr;
+  margin: 28px 0 0;
+  padding-top: 28px;
+  border-top: 1px solid var(--amu-line-18);
+}
+.amu-extras:not(:has(.amu-tile--activity)):not(:has(.amu-tile--mature)) { grid-template-columns: repeat(2, 1fr); }
+.amu-tile--retention .amu-tile__unit { display: block; margin: 12px 0 0; }
+.amu-tile--activity .amu-tile__figure { display: flex; align-items: flex-end; gap: 10px; }
+.amu-week { flex: 1; display: grid; grid-template-columns: repeat(7, 1fr); gap: var(--amu-seam); align-items: end; height: 34px; }
+.amu-week__day {
+  height: calc(6px + var(--amu-level) * 28px);
+  background: rgb(var(--amu-ink) / calc(0.14 + var(--amu-level) * 0.56));
+}
+.amu-week__day:last-child { background: var(--amu-accent); }
+.amu-week__day i { display: none; }
+.amu-mature { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.amu-mature li {
+  display: grid;
+  grid-template-columns: minmax(0, 8em) 1fr 3.5em;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--amu-font-mono);
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--amu-text-muted);
+}
+.amu-mature__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.amu-mature b { font-weight: 400; text-align: end; color: var(--amu-text); }
+.amu-mature__bar { position: relative; height: 1px; background: var(--amu-line-30); }
+.amu-mature__bar::after { content: ""; position: absolute; inset: -1px auto -1px 0; width: var(--amu-pct); background: var(--amu-text); }
