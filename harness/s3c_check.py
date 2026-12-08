@@ -58,6 +58,18 @@ OVERVIEW_JS = """(() => { const vh = innerHeight;
           amuLinks: [...document.querySelectorAll('link[href*="anki_modern_ui"]')].map(l => l.href.split('/').pop())}; })()"""
 
 
+def focus_main(s: Session) -> None:
+    """Give X keyboard focus back to the main window (no window manager on :72; a closed dialog can keep it) with a
+    click on an empty corner of the main page, so Ctrl+Q reaches Anki."""
+    role = next((r for r in ("deckbrowser", "overview") if r in s.roles()), None)
+    if role is None:
+        return
+    ox, oy = s.page_origin(role)
+    w, h = s.eval(role, "[window.innerWidth, window.innerHeight]")
+    s.x.click(ox + w - 12, oy + h - 12)
+    time.sleep(0.5)
+
+
 def deck_state(s: Session) -> dict[str, Any]:
     return s.drive("deck_state")["result"]
 
@@ -348,6 +360,7 @@ def run(run_name: str, mode: str) -> dict[str, Any]:
                     break
         finally:
             (s.out / "s3c-report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False))
+        focus_main(s)
         report["exit_code"] = s.quit()
         doc = s.snapshot("end")
     fixture_doc = json.loads((FIXTURES / "F" / "snapshot-fixture.json").read_text())

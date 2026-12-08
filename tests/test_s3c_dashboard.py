@@ -274,3 +274,29 @@ def test_conflict_notice_is_one_time_and_non_blocking() -> None:
 def test_about_states_addon_and_anki_versions() -> None:
     body = MAIN[MAIN.index("def about_text(") : MAIN.index("def _add_about_action(")]
     assert 'manifest.get("human_version"' in body and "aqt.appVersion" in body
+
+
+def test_kill_switch_redraws_the_main_screen_now() -> None:
+    body = MAIN[MAIN.index("def refresh_screens(") : MAIN.index("def on_config_updated(")]
+    assert "mw.deckBrowser.refresh()" in body and "mw.overview.refresh()" in body
+
+
+def test_study_action_falls_back_to_a_shown_deck() -> None:
+    """Loaded by AST (main.py imports aqt): current deck when shown, else the first top-level deck with cards due."""
+    tree = ast.parse(MAIN)
+    cls = next(n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == "Controller")
+    keep = [f for f in cls.body if isinstance(f, ast.FunctionDef) and f.name in ("study_target", "_deck_nodes")]
+    mod = ast.Module(body=[ast.ClassDef("C", [], [], keep, [], type_params=[])], type_ignores=[])
+    ns: dict = {"Any": object}
+    exec(compile(ast.fix_missing_locations(mod), "main", "exec"), ns)  # noqa: S102 - own source
+
+    class Node:
+        def __init__(self, did: int, name: str, due: int, children: list | None = None) -> None:
+            self.deck_id, self.name, self.children = did, name, children or []
+            self.new_count, self.learn_count, self.review_count = due, 0, 0
+
+    root = Node(0, "", 0, [Node(2, "Archive", 0), Node(3, "DevOps", 5, [Node(4, "Linux", 5)])])
+    assert ns["C"].study_target(root, 4) == (4, "DevOps::Linux")
+    assert ns["C"].study_target(root, 1) == (3, "DevOps")
+    assert ns["C"].study_target(Node(0, "", 0, [Node(2, "Archive", 0)]), 1) == (2, "Archive")
+    assert ns["C"].study_target(Node(0, "", 0), 1) == (1, None)

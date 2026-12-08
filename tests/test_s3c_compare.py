@@ -136,3 +136,5 @@ def test_band_actions_kill_conflict_and_budget_failures() -> None:
 def test_studied_parser_reads_anki_sentence() -> None:
     assert cmp._studied(ORACLE["studied_today"]) == (21, 3.17)
     assert cmp._studied("Studied 1 card in 40 seconds today.") == (1, 40 / 60)
+    live = "Studied \u206821\u2069 cards\n\u2068in \u20682.74\u2069 minutes\u2069 today\n(\u20687.83\u2069s/card)"
+    assert cmp._studied(live) == (21, 2.74)

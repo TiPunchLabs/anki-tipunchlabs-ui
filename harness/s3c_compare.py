@@ -20,7 +20,7 @@ STUDIED = re.compile(r"Studied (\d+) cards? in ([\d.]+) (minutes|seconds|hours)"
 
 def _studied(text: str | None) -> tuple[int, float] | None:
     """Cards and minutes from Anki's own 'studied today' sentence."""
-    m = STUDIED.search(re.sub(r"[\u2068\u2069]", "", text or ""))
+    m = STUDIED.search(" ".join(re.sub(r"[\u2068\u2069]", "", text or "").split()))
     if not m:
         return None
     unit = {"minutes": 1.0, "seconds": 1 / 60, "hours": 60.0}[m.group(3)]

@@ -102,6 +102,12 @@ class Controller:
             return
         mw.toolbar.draw()
         mw.reset()
+        # mw.reset() only marks the deck browser and overview for a refresh when the main window has focus;
+        # a kill switch saved from the config dialog must redraw the screen now.
+        if mw.state == "deckBrowser":
+            mw.deckBrowser.refresh()
+        elif mw.state == "overview":
+            mw.overview.refresh()
 
     def on_config_updated(self, _conf: Any) -> None:
         """Kill switches: re-evaluate features after the config dialog saved."""
@@ -231,8 +237,7 @@ class Controller:
         learn = sum(n.learn_count for n in tree.children)
         review = sum(n.review_count for n in tree.children)
         today = adapters.studied_today(col)
-        current = col.decks.get_current_id()
-        current_name = next((name for did, name in self._deck_nodes(tree) if did == current), None)
+        current, current_name = self.study_target(tree, int(col.decks.get_current_id()))
         fig = dashboard.Figures(
             new=new,
             learning=learn,
@@ -252,6 +257,18 @@ class Controller:
         self.timings["render_budget_ms"] = RENDER_BUDGET_MS
         if want:
             self._query_extras(set(want), new + learn + review, tops, labels)
+
+    @classmethod
+    def study_target(cls, tree: Any, current: int) -> tuple[int, str | None]:
+        """Deck the primary action studies: the current deck when the list shows it, otherwise (a fresh profile
+        selects the hidden Default deck) the first top-level deck with cards due, else the first one."""
+        shown = cls._deck_nodes(tree)
+        name = next((n for did, n in shown if did == current), None)
+        if name is not None:
+            return current, name
+        tops = list(tree.children)
+        due = [n for n in tops if n.new_count + n.learn_count + n.review_count] or tops
+        return (int(due[0].deck_id), due[0].name) if due else (current, None)
 
     @staticmethod
     def _deck_nodes(tree: Any) -> list[tuple[int, str]]:
