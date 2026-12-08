@@ -72,7 +72,9 @@ TOOLBAR_JS = """(() => { const q = s => document.querySelector(s), slot = n => q
 BOTTOM_JS = """(() => { const q = s => document.querySelector(s), b = q('#amu-help');
   return {question: !!q('#ansbut'),
     ansCounts: ['new-count', 'learn-count', 'review-count'].map(c => { const e = q('#ansbut .' + c); return e ? e.innerText : null; }),
-    help: b ? {text: b.innerText, title: b.title} : null,
+    help: b ? {text: b.innerText, title: b.title,
+      editRow: b.getBoundingClientRect().top === q('#innertable td.stat button').getBoundingClientRect().top,
+      inside: b.getBoundingClientRect().bottom <= window.innerHeight} : null,
     amuLinks: [...document.querySelectorAll('link[href*="anki_modern_ui"]')].map(l => l.href.split('/').pop()),
     amuScripts: [...document.querySelectorAll('script[src*="anki_modern_ui"]')].map(l => l.src.split('/').pop()),
     innerHeight: window.innerHeight, focus: document.hasFocus()};

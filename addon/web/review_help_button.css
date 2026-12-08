@@ -3,3 +3,6 @@
    ---- anki-selectors (26.09.5): #innertable td.stat ----
    ---- important-budget: 0 ---- */
 #amu-help { margin-left: 6px; }
+/* Edit and Shortcuts stay on one row: the four rating buttons must never push the button under Edit, where the
+   bar's fixed height would clip it. */
+#innertable td.stat:has(> #amu-help) { white-space: nowrap; }

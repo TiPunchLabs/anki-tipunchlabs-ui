@@ -39,7 +39,7 @@ def test_card_page_may_only_carry_the_reviewer_reporters() -> None:
             "counts": ["1", "0", "2"],
         }
         p = {"toolbar": t, "oracle": {"deck": "A::B", "counts": [1, 0, 2]}, "card": card,
-             "bottom": {"help": {"text": "?"}, "ansCounts": ["1", "0", "2"]}}  # fmt: skip
+             "bottom": {"help": {"text": "?", "editRow": True, "inside": True}, "ansCounts": ["1", "0", "2"]}}  # fmt: skip
         return {"probes": dict.fromkeys(j.SCREENS, p)}
 
     assert j.check_screens(rep({"amuScripts": ["ground.js", "probe.js"], "amuLinks": [], "amuNodes": 0})) == []

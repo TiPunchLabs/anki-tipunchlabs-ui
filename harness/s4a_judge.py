@@ -82,6 +82,8 @@ def check_screens(a: dict[str, Any]) -> list[str]:
             out.append(f"{name}: toolbar overflows")
         if not b.get("help"):
             out.append(f"{name}: no help button")
+        elif not (b["help"].get("editRow") and b["help"].get("inside")):
+            out.append(f"{name}: help button off Edit's row or clipped {b['help']}")
         if c.get("amuLinks") or set(c.get("amuScripts") or []) - CARD_SCRIPTS or c.get("amuNodes"):
             out.append(f"{name}: card page carries add-on content {c}")
     return out
