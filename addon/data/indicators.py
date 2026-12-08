@@ -15,8 +15,10 @@ from typing import Any
 DAYS = 7
 DAY_MS = 86_400_000
 MATURE_IVL = 21
-# rslib RevlogReviewKind: Learning 0, Review 1, Relearning 2, Filtered 3, Manual 4, Rescheduled 5.
-_REVIEW_SQL = "type not in (4, 5) and ease > 0"
+# rslib RevlogReviewKind: Learning 0, Review 1, Relearning 2, Filtered 3, Manual 4, Rescheduled 5. The Reviews
+# graph and studied_today count every entry but Manual and Rescheduled, ease-0 ones included (an ease filter
+# here made the strip lower than the graph when such entries exist; found by the S4b year-long oracle).
+_REVIEW_SQL = "type not in (4, 5)"
 
 
 @dataclass(frozen=True)
