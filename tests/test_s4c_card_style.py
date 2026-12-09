@@ -302,3 +302,27 @@ def test_tag_text_is_never_html(browser: Browser, tmp_path: Path) -> None:
     page.close()
     assert out == {"imgs": 0, "text": [evil["chips"][0], "a&b"], "pwned": False, "title": "<b>t</b>"}
     assert gone == 0
+
+
+@pytest.mark.parametrize("size", SIZES)
+@pytest.mark.parametrize("lang", ["en", "fr"])
+def test_hidden_chips_take_no_room_from_the_deck(browser: Browser, lang: str, size: str, tmp_path: Path) -> None:
+    """Live s4c2, French at 1280: no room for a chip, and the empty slot's spacing truncated the deck name. Chips
+    show only with room for them; hidden, they leave the deck exactly as without them."""
+    state = {**TOOLBAR_STATE, "deck": "Python::Pydantic"}
+    deck_js = """() => { const d = document.querySelector('[data-amu-rv="deck"]'),
+      t = document.querySelector('[data-amu-rv="tags"]');
+      return {w: d.getBoundingClientRect().width, clipped: d.scrollWidth > d.clientWidth,
+        slot: t ? t.getBoundingClientRect().width : 0,
+        drawn: [...document.querySelectorAll('.amu-rv-chip')]
+          .filter(c => c.getBoundingClientRect().width > 0 && c.offsetTop < 18).length}; }"""
+    plain = _toolbar(browser, tmp_path, "light", size, state, lang)
+    base = plain.evaluate(deck_js)
+    plain.close()
+    page = _toolbar(
+        browser, tmp_path, "light", size, {**state, "tags": rx.tag_chips(["difficile"], True) | {"title": "t"}}, lang
+    )
+    on = page.evaluate(deck_js)
+    page.close()
+    assert on["w"] == base["w"] and on["clipped"] == base["clipped"]
+    assert (on["drawn"] == 1) if on["slot"] >= 64 else (on["drawn"] == 0)

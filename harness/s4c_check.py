@@ -59,7 +59,11 @@ TOOLBAR_JS = """(() => { const t = document.querySelector('[data-amu-rv="tags"]'
   const links = [...document.querySelectorAll('.hitem')].map(a => a.getBoundingClientRect());
   const overlap = chips.some(c => { const r = c.getBoundingClientRect();
     return links.some(l => !(r.right <= l.left || r.left >= l.right || r.bottom <= l.top || r.top >= l.bottom)); });
+  const deck = document.querySelector('[data-amu-rv="deck"]');
   return {slot: !!t, chips: chips.map(c => c.textContent), title: t ? t.title : null,
+    drawn: chips.filter(c => { const r = c.getBoundingClientRect(); return r.width > 0 && c.offsetTop < 18; }).length,
+    slotWidth: t ? t.getBoundingClientRect().width : null,
+    deckClipped: !!deck && deck.scrollWidth > deck.clientWidth,
     visible: !!t && getComputedStyle(t).display !== 'none' && t.getBoundingClientRect().width > 0,
     chipHeights: chips.map(c => c.getBoundingClientRect().height), overlap: overlap,
     overflowX: document.documentElement.scrollWidth > window.innerWidth, innerHeight: window.innerHeight};

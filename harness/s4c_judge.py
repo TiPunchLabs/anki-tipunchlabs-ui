@@ -69,7 +69,17 @@ def chips_on(p: dict[str, Any], lang: str) -> list[str]:
         out.append(f"chips title {t['title']!r}")
     if any(h > 18 for h in t["chipHeights"]):
         out.append(f"chip taller than 18px: {t['chipHeights']}")
+    if "drawn" in t and not t["drawn"] and (t["slotWidth"] or 0) >= 64:
+        out.append(f"no chip drawn although the slot has {t['slotWidth']}px")
     return out
+
+
+def deck_kept(on_p: dict[str, Any], off_p: dict[str, Any]) -> list[str]:
+    """The chips never truncate the deck name further than it is without them."""
+    a, b = on_p["toolbar"], off_p["toolbar"]
+    if a.get("deckClipped") and not b.get("deckClipped"):
+        return ["the chips truncate the deck name"]
+    return []
 
 
 def chips_off(p: dict[str, Any]) -> list[str]:
@@ -103,6 +113,7 @@ def judge_run(rep: dict[str, Any], lang: str, kill: bool) -> dict[str, list[str]
         on_p, off_p = pr[f"light-{w}"], pr[f"off-{w}"]
         res["off_equal"] += [f"off-{w}: {x}" for x in native_card(off_p["card"]) + chips_off(off_p)]
         a, b = on_p["card"], off_p["card"]
+        res["off_equal"] += [f"{w}: {x}" for x in deck_kept(on_p, off_p)]
         if a["qaHtml"] != b["qaHtml"]:
             res["off_equal"].append(f"{w}: card content differs with the code blocks on")
         if (a["ground"], a["canvas"], a["viewport"]) != (b["ground"], b["canvas"], b["viewport"]):

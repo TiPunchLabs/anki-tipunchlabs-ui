@@ -43,8 +43,8 @@ html[data-amu-review="on"] .left-tray { flex: 1 1 0; min-width: 0; }
 html[data-amu-review="on"] .toolbar,
 html[data-amu-review="on"] .right-tray { flex-shrink: 0; }
 /* S4c tag chips (opt-in), after the deck in the left tray: hairline, mono, shorter than a link. They take only the
-   room left; chips that do not fit wrap onto a clipped second line, none show below 64px, and the tooltip lists
-   every tag. */
+   room left (the spacing is on the chips, so a slot whose chips are all hidden takes none); chips that do not fit
+   wrap onto a clipped second line, none show below 64px, and the tooltip lists every tag. */
 .amu-rv-tags {
   flex: 1 1 0;
   min-width: 0;
@@ -52,14 +52,15 @@ html[data-amu-review="on"] .right-tray { flex-shrink: 0; }
   height: 18px;
   flex-wrap: wrap;
   overflow: hidden;
-  gap: 0 6px;
-  padding: 0 12px;
+  gap: 0;
+  padding: 0;
 }
 .amu-rv-chip {
   display: inline-block;
   box-sizing: border-box;
   min-width: 0;
-  max-width: min(11vw, 100%);
+  max-width: min(11vw, calc(100% - 12px));
+  margin-left: 6px;
   overflow: hidden;
   text-overflow: ellipsis;
   padding: 0 6px;
@@ -68,6 +69,7 @@ html[data-amu-review="on"] .right-tray { flex-shrink: 0; }
   color: var(--amu-text-muted);
   border: 1px solid var(--amu-line-18);
 }
+.amu-rv-chip:first-child { margin-left: 12px; }
 .amu-rv-chip-more { color: var(--amu-text-light); border-style: dashed; }
 @container (max-width: 64px) { .amu-rv-chip { display: none; } }
 .amu-rv-plus { color: var(--amu-text-light); }
@@ -107,6 +109,6 @@ body:not(.card) .amu-rv-star[aria-pressed="true"] { color: var(--amu-accent) !im
 .amu-rv-star:focus-visible { outline: 1px solid var(--amu-accent); outline-offset: 1px; }
 @media (max-width: 1400px) {
   .amu-rv-bar { width: 56px; }
-  .amu-rv-chip { max-width: min(8vw, 100%); }
+  .amu-rv-chip { max-width: min(8vw, calc(100% - 12px)); }
   html[data-amu-review="on"] .right-tray { gap: 14px; padding-left: 14px; }
 }

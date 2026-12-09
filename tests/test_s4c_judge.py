@@ -248,3 +248,22 @@ def test_base_pair_is_not_shared_between_calls() -> None:
     b = copy.deepcopy(a)
     a["probes"]["on"]["toolbar"]["chips"].append("x")
     assert b["probes"]["on"]["toolbar"]["chips"] == ["chap2"]
+
+
+def test_no_chip_drawn_with_room_for_one() -> None:
+    addon, fr = _pair()
+    addon["probes"]["on"]["toolbar"].update(drawn=0, slotWidth=120)
+    _assert_fails((addon, fr), "addon", "on")
+
+
+def test_no_chip_drawn_without_room_is_accepted() -> None:
+    addon, fr = _pair()
+    fr["probes"]["on"]["toolbar"].update(drawn=0, slotWidth=20)
+    assert s4c_judge.judge(addon, fr)["ok"] is True
+
+
+def test_chips_truncating_the_deck() -> None:
+    addon, fr = _pair()
+    fr["probes"]["light-1280"]["toolbar"]["deckClipped"] = True
+    fr["probes"]["off-1280"]["toolbar"]["deckClipped"] = False
+    _assert_fails((addon, fr), "fr", "off_equal")
