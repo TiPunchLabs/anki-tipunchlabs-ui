@@ -1,0 +1,45 @@
+/* S4c opt-in code blocks, card page only (Reviewer context), injected only while `card_code_blocks` is on.
+   Self-contained: no tokens.css, no theme.css, no custom property, no rule on html/body/.card, so the card keeps
+   its native variables and ground (S3a F1, S3b R8). Colours derive from the card's own text colour
+   (currentColor), so the blocks follow the note type and both themes. Every selector is wrapped in :where(),
+   specificity 0: any pre/code rule of the note type wins. Templates and fields are never edited.
+   ---- anki-selectors (26.09.5): #qa ----
+   ---- important-budget: 0 ---- */
+@font-face { font-family: "AMU JetBrains Mono"; font-style: normal; font-weight: 400; font-display: swap;
+  src: url("fonts/jetbrains-mono-latin-400-normal.woff2") format("woff2"); }
+:where(#qa pre) {
+  display: block;
+  box-sizing: border-box;
+  width: fit-content;
+  min-width: min(28em, 100%);
+  max-width: 100%;
+  margin: 0.9em auto;
+  padding: 0.8em 1.1em;
+  overflow-x: auto;
+  font-family: "AMU JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 0.85em;
+  line-height: 1.55;
+  text-align: left;
+  white-space: pre;
+  tab-size: 4;
+  background: color-mix(in srgb, currentColor 6%, transparent);
+  border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+  border-left: 2px solid color-mix(in srgb, currentColor 60%, transparent);
+  border-radius: 0;
+}
+:where(#qa code, #qa kbd, #qa samp) {
+  font-family: "AMU JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 0.9em;
+}
+:where(#qa :not(pre) > code) {
+  padding: 0.08em 0.35em;
+  background: color-mix(in srgb, currentColor 7%, transparent);
+  border: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+  border-radius: 0;
+}
+:where(#qa pre code) {
+  font-size: 1em;
+  padding: 0;
+  background: none;
+  border: 0;
+}

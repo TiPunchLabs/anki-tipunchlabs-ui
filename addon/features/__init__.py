@@ -5,7 +5,7 @@ add-on is injected into the contexts it owns, so its kill switch returns that sc
 while the global theme stays on. The theme owns the toolbar, the overview and its bottom bar, and lays
 its foundations under the generic bottom toolbar. The deck screen and the reviewer carry those
 foundations themselves, so they look the same whatever the theme switch says. The card page receives
-no stylesheet.
+no stylesheet, except the S4c code-block one while its opt-in switch is on (card_style, added by the controller).
 
 Only documented hooks are used. A feature is active when the capability gate allows it, its config
 switch is on and its DOM probe has not reported a missing selector during this session.
@@ -77,7 +77,8 @@ DECK_SCREEN = Feature(
     owns=(DeckBrowser, DeckBrowserBottomBar),
 )
 
-# The card page gets no stylesheet at all, only the read-only ground reporter (R8). The bottom bar carries
+# The card page gets no stylesheet by default, only the read-only ground reporter (R8); the opt-in code-block
+# stylesheet is added by the controller (card_style). The bottom bar carries
 # its own foundations, so the review screen looks the same whatever the theme switch says.
 REVIEWER = Feature(
     name="reviewer",

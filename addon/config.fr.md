@@ -22,8 +22,15 @@ Version : Outils > « Anki Modern UI : à propos » affiche la version du module
 - `review_shortcuts_help` : écran de révision : `?` ou le bouton Raccourcis ouvre la liste des raccourcis d'Anki.
 - `review_mark_star` : écran de révision, barre d'outils : une étoile indique si la note est marquée ; un clic
   lance l'action native d'Anki « Marquer la note » (comme `*`).
+- `review_tag_chips` (désactivé par défaut) : écran de révision, barre d'outils : les étiquettes de la note en
+  cours, en pastilles après le paquet (trois au plus, puis +n ; toutes au survol). Lecture seule ; « marked » est
+  laissé à l'étoile quand l'étoile est affichée.
   Ces fonctions de révision ne tournent que si `features.reviewer` est actif ; celles de la barre d'outils
   demandent aussi `features.theme`.
+- `card_code_blocks` (désactivé par défaut) : page de la carte en révision : un style de bloc à chasse fixe pour
+  les `<pre>` et `<code>` déjà présents dans vos cartes. Seule une feuille de style est ajoutée ; les modèles et
+  les champs ne sont pas modifiés, et tout style pre/code du type de note l'emporte. Demande
+  `features.reviewer`. Non appliqué dans l'aperçu de carte ni dans l'éditeur de modèle.
 - `notices_shown` : avertissements de conflit déjà affichés une fois (tenu par le module).
 
 Les indicateurs sont en lecture seule et calculés en arrière-plan. Les modèles de cartes ne sont jamais

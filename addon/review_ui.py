@@ -133,6 +133,8 @@ class ReviewUI:
     def _left_tray(self, items: list[str], _toolbar: Any) -> None:
         if "review_header" in self.on:
             items.append(rx.tray_html("left", "deck"))
+        if "tag_chips" in self.on:
+            items.append(rx.tray_html("left", "tags"))
 
     def _right_tray(self, items: list[str], _toolbar: Any) -> None:
         for extra, slot in (("review_header", "counts"), ("session_progress", "progress"), ("mark_star", "mark")):
@@ -180,6 +182,11 @@ class ReviewUI:
                 "label": i18n.t("progress_title", done=p.done, total=p.total),
                 "detail": i18n.t("progress_detail", done=p.done, remaining=p.remaining),
             }
+        if "tag_chips" in self.on:
+            chips = rx.tag_chips(list(col.get_note(card.nid).tags), star="mark_star" in self.on)
+            if chips is not None:
+                chips["title"] = i18n.t("tags_title", tags=chips["all"])
+            out["tags"] = chips
         if "mark_star" in self.on:
             marked = col.get_note(card.nid).has_tag(rx.MARKED_TAG)
             out["mark"] = {"on": marked, "title": f"{tr.studying_mark_note()} (*)"}
