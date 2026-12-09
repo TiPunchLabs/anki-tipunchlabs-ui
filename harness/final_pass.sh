@@ -57,6 +57,8 @@ r s4b-n harness.s4b_check "$P-4b-n" native
 r s4b-a harness.s4b_check "$P-4b-a" addon
 r s4b-fr harness.s4b_check "$P-4b-fr" fr
 r s4b-c harness.s4b_check "$P-4b-c" conflict
+r s4c-a harness.s4c_check "$P-4c-a" addon
+r s4c-fr harness.s4c_check "$P-4c-fr" fr
 if uv run python -c "from harness.launch import stop_xvfb; stop_xvfb()" >> "$LOG" 2>&1; then
   echo "$(ts) xvfb stopped by recorded PID" >> "$LOG"
 else fail "xvfb stop"; fi

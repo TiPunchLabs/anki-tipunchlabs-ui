@@ -14,6 +14,9 @@ Green means:
   native action, help bound to free keys only, each kill switch, French strings; native = add-on end state.
 - S4b heatmap (harness.s4b_judge): per-day counts equal Anki's Reviews graph, layout in both themes and sizes,
   its switch, French strings, the Review Heatmap step-back, the background budget; native = add-on end state.
+- S4c opt-in card styling (harness.s4c_judge): off by default, code blocks styled inside #qa only with the card
+  content, ground and viewport unchanged, tag chips equal to the note's tags, their switches, French strings.
+  The S3/S4a/S4b runs above use the default config, so they also show that both switches off change nothing.
 Usage: uv run python -m harness.final_summary <evidence-dir> <prefix> <package> <out.json>
 """
 
@@ -25,7 +28,7 @@ import zipfile
 from pathlib import Path
 from typing import Any
 
-from harness import s3b_compare, s3c_compare, s4a_judge, s4b_judge, snapshot
+from harness import s3b_compare, s3c_compare, s4a_judge, s4b_judge, s4c_judge, snapshot
 
 FR_OWN = {"title": "PAQUETS", "caption": "MES PAQUETS"}
 FR_EXTRAS = ("RÉVISIONS · 7 J", "RÉTENTION RÉELLE · 7 J", "SÉANCE ≈ ESTIMATION", "MÛRES · INTERVALLE ≥ 21 J")
@@ -209,6 +212,8 @@ def main(argv: list[str]) -> int:
             ("4b-a", "s4b-report.json"),
             ("4b-fr", "s4b-report.json"),
             ("4b-c", "s4b-report.json"),
+            ("4c-a", "s4c-report.json"),
+            ("4c-fr", "s4c-report.json"),
         )
     }
     res: dict[str, Any] = {
@@ -230,10 +235,12 @@ def main(argv: list[str]) -> int:
     res["s4a"] = s4a_judge.judge(*four) if all(four) else {"ok": False, "problems": "report missing"}
     s4b = (rep["4b-n"], rep["4b-a"], rep["4b-fr"], rep["4b-c"])
     res["s4b"] = s4b_judge.judge(*s4b) if all(s4b) else {"ok": False, "problems": "report missing"}
+    s4c = (rep["4c-a"], rep["4c-fr"])
+    res["s4c"] = s4c_judge.judge(*s4c) if all(s4c) else {"ok": False, "problems": "report missing"}
     res["green"] = (
         all(r["ok"] and r["gl_software"] for r in res["runs"].values())
         and all(v["ok"] for v in res["normalized"].values())
-        and all(res[k]["ok"] for k in ("s3a", "s3b", "s3c", "s3d_fr", "s3d_install", "s4a", "s4b"))
+        and all(res[k]["ok"] for k in ("s3a", "s3b", "s3c", "s3d_fr", "s3d_install", "s4a", "s4b", "s4c"))
     )
     out.write_text(json.dumps(res, indent=2, ensure_ascii=False))
     for k, v in res["runs"].items():
@@ -243,6 +250,8 @@ def main(argv: list[str]) -> int:
     print(f"s3b: ok={res['s3b']['ok']} r2_io_pages={len(res['s3b'].get('reservation_r2_io_pages', []))}")
     for k in ("s3a", "s3c", "s3d_fr", "s3d_install", "s4a", "s4b"):
         print(f"{k}: ok={res[k]['ok']} problems={res[k].get('problems')}")
+    s4c_problems = {run: {k: v for k, v in res["s4c"].get(run, {}).items() if v} for run in ("addon", "fr")}
+    print(f"s4c: ok={res['s4c']['ok']} problems={res['s4c'].get('problems', s4c_problems)}")
     print(f"GREEN={res['green']}")
     return 0 if res["green"] else 1
 
