@@ -119,6 +119,7 @@ def _review_extras() -> dict:
     if card is not None:
         out["deck"] = col.decks.name(card.current_deck_id())
         out["marked"] = col.get_note(card.nid).has_tag("marked")
+        out["tags"] = list(col.get_note(card.nid).tags)  # S4c chips oracle (read only)
     if ctl is None:
         return out
     rx = sys.modules["anki_modern_ui.review_extras"]

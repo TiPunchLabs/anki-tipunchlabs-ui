@@ -14,5 +14,7 @@
   "review_header": true,
   "review_shortcuts_help": true,
   "review_mark_star": true,
+  "review_tag_chips": false,
+  "card_code_blocks": false,
   "notices_shown": []
 }

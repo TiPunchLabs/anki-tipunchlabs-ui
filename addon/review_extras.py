@@ -11,6 +11,9 @@ The help is a separate dialog opened by `?`, a key Anki 26.09.5 binds nowhere (r
 shortcuts checked), and by a button in the bottom bar's left cell. Every figure is Anki's own: the deck of the
 current card, the scheduler's queue counts (the numbers on Show answer), answers from today's revlog, the note's
 `marked` tag; the star calls the reviewer's own Mark note action.
+
+S4c adds the tag chips: the current note's tags, read-only, in the left tray after the deck. Off by default
+(opt-in), unlike the S4a extras. The tags are sent as data and set as text, never as HTML.
 """
 
 from __future__ import annotations
@@ -25,8 +28,11 @@ SWITCHES = {
     "review_header": "review_header",
     "shortcuts_help": "review_shortcuts_help",
     "mark_star": "review_mark_star",
+    "tag_chips": "review_tag_chips",
 }
-TOOLBAR_EXTRAS = ("session_progress", "review_header", "mark_star")
+OPT_IN = frozenset({"tag_chips"})  # off unless switched on; every other extra defaults on
+TOOLBAR_EXTRAS = ("session_progress", "review_header", "mark_star", "tag_chips")
+MAX_CHIPS = 3
 MSG_MARK = "amu:review:mark"
 MSG_HELP = "amu:review:help"
 HELP_KEY = "?"
@@ -52,8 +58,8 @@ class Progress:
 
 
 def wanted(conf: dict[str, Any]) -> set[str]:
-    """Extras switched on in the config (default on)."""
-    return {name for name, key in SWITCHES.items() if conf.get(key, True)}
+    """Extras switched on in the config (S4a extras default on, OPT_IN extras default off)."""
+    return {name for name, key in SWITCHES.items() if conf.get(key, name not in OPT_IN)}
 
 
 def allowed(want: set[str], reviewer: bool, theme: bool) -> set[str]:
@@ -67,6 +73,17 @@ def progress(studied_now: int, baseline: int, counts: tuple[int, int, int]) -> P
     """Done = today's answers minus those counted when the review screen opened (undo removes its revlog row,
     so it counts down too); remaining = the scheduler's queue counts."""
     return Progress(max(0, studied_now - baseline), sum(counts))
+
+
+def tag_chips(tags: list[str], star: bool, limit: int = MAX_CHIPS) -> dict[str, Any] | None:
+    """The chips of a note's tags in the note's own order: hierarchical tags read `a / b`; `marked` is left to the
+    star when the star is shown. At most `limit` chips, then a `+n` count; `all` lists every tag (tooltip).
+    None when nothing is left to show."""
+    shown = [t for t in tags if t and not (star and t.lower() == MARKED_TAG)]
+    if not shown:
+        return None
+    names = [t.replace("::", " / ") for t in shown]
+    return {"chips": names[:limit], "more": max(0, len(names) - limit), "all": ", ".join(names)}
 
 
 def help_sections(

@@ -21,7 +21,13 @@ Version: Tools > "Anki Modern UI: about" shows this add-on's version and the run
 - `review_shortcuts_help`: review screen: `?` or the Shortcuts button opens a list of Anki's own shortcuts.
 - `review_mark_star`: review screen, toolbar: a star showing whether the note is marked; clicking it runs
   Anki's own Mark Note action (same as `*`).
+- `review_tag_chips` (off by default): review screen, toolbar: the current note's tags as chips after the deck
+  (three at most, then +n; all of them on hover). Read-only; "marked" is left to the star when the star is shown.
   The review extras run only while `features.reviewer` is on; those in the toolbar also need `features.theme`.
+- `card_code_blocks` (off by default): card page of the review screen: a monospace block style for `<pre>` and
+  `<code>` already in your cards. Only a stylesheet is added; templates and fields are not edited, and any
+  pre/code style of the note type wins. Needs `features.reviewer`. Not applied in the card preview or the
+  card layout editor.
 - `notices_shown`: conflict notices already shown once (kept by the add-on).
 
 The indicators are read-only and computed in the background. Card templates are never edited. The add-on

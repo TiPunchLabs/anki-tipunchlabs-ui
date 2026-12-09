@@ -34,11 +34,14 @@ def sections(lang: str, keys: dict[int, str] = KEYS) -> list[tuple[str, list[tup
 
 def test_every_extra_has_its_own_top_level_switch_default_on() -> None:
     conf = json.loads((ROOT / "addon" / "config.json").read_text())
-    assert set(rx.SWITCHES.values()) <= set(conf) and all(conf[k] is True for k in rx.SWITCHES.values())
+    assert set(rx.SWITCHES.values()) <= set(conf)
+    assert all(conf[k] is (name not in rx.OPT_IN) for name, k in rx.SWITCHES.items())
     assert not set(rx.SWITCHES.values()) & set(conf["features"])
-    assert rx.wanted({}) == set(rx.SWITCHES)  # a config saved by 0.1.0 has none of the keys: all on
+    # a config saved by 0.1.0 has none of the keys: the S4a extras on, the S4c opt-in ones off
+    assert rx.wanted({}) == set(rx.SWITCHES) - rx.OPT_IN
+    every = {key: True for key in rx.SWITCHES.values()}
     for name, key in rx.SWITCHES.items():
-        assert rx.wanted({key: False}) == set(rx.SWITCHES) - {name}
+        assert rx.wanted({**every, key: False}) == set(rx.SWITCHES) - {name}
 
 
 def test_extras_need_the_reviewer_and_the_toolbar_ones_the_theme() -> None:

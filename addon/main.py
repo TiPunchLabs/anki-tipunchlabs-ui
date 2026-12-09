@@ -13,13 +13,13 @@ from aqt import gui_hooks, mw
 from aqt.deckbrowser import DeckBrowser, DeckBrowserContent
 from aqt.operations import QueryOp
 from aqt.qt import QAction, qconnect
-from aqt.reviewer import ReviewerBottomBar
+from aqt.reviewer import Reviewer, ReviewerBottomBar
 from aqt.theme import theme_manager
 from aqt.toolbar import TopToolbar
 from aqt.utils import showInfo, tooltip, tr
 from aqt.webview import WebContent
 
-from . import compat, dashboard, features, ground, i18n, review_ui
+from . import card_style, compat, dashboard, features, ground, i18n, review_ui
 from .data import adapters, indicators
 
 PROBE_PREFIX = "amu:probe:"
@@ -125,6 +125,19 @@ class Controller:
             self.review_ground = None
         self.refresh_screens()
         self.review.push()
+        self._push_card_style()
+
+    def _card_code_on(self) -> bool:
+        """S4c code blocks: their own switch (default off), on the review screen the reviewer feature owns."""
+        return self._is_active("reviewer") and card_style.wanted(self.config())
+
+    def _push_card_style(self) -> None:
+        """Add or remove the code-block stylesheet on the card page shown now (the switch takes effect live)."""
+        web = getattr(getattr(mw, "reviewer", None), "web", None)
+        if mw.state != "review" or web is None:
+            return
+        url = f"/_addons/{self.package}/{card_style.CSS}" if self._card_code_on() else None
+        web.eval(card_style.toggle_js(url))
 
     def _warn_conflicts(self) -> None:
         """One-time, non-blocking notice per conflicting add-on (remembered in this add-on's config)."""
@@ -148,7 +161,8 @@ class Controller:
         except (OSError, ValueError):
             version = "unknown"
         heat = ["heatmap"] if self._heatmap_on(self.config()) else []
-        active = ", ".join([f.name for f in self.active()] + heat + sorted(self.review.on)) or i18n.t("none")
+        code = ["card_code_blocks"] if self._card_code_on() else []
+        active = ", ".join([f.name for f in self.active()] + heat + sorted(self.review.on) + code) or i18n.t("none")
         tested = i18n.t("yes" if self.caps.in_tested_range else "no")
         lines = [
             f"Anki Modern UI {version}",
@@ -197,6 +211,8 @@ class Controller:
                 web_content.head += f"<script>{self._state_js(mw.state)}</script>"
                 if self.review_ground and mw.state == "review" and self._is_active("reviewer"):
                     web_content.head += f"<script>{ground.apply_js(self.review_ground)}</script>"
+            if feature.name == "reviewer" and isinstance(context, Reviewer) and card_style.wanted(self.config()):
+                web_content.head += card_style.link_html(f"/_addons/{self.package}/{card_style.CSS}")
             if feature.name == "reviewer" and isinstance(context, ReviewerBottomBar) and self.review_ground:
                 web_content.head += f"<script>{ground.apply_js(self.review_ground)}</script>"
             sels = feature.probes.get(type(context).__name__)
