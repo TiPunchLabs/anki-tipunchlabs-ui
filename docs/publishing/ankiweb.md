@@ -120,7 +120,7 @@ After the upload:
   `<img src="https://...">`. Whether AnkiWeb renders them is **[confirm]**: check the preview after saving.
 - Use the raw GitHub URLs of `docs/images/*.png` once the repository is public, for example
   `https://raw.githubusercontent.com/TiPunchLabs/anki-tipunchlabs-ui/main/docs/images/deck-screen-light.png`.
-- Keep the images small: the files in `docs/images/` are 1280×800 PNGs.
+- Keep the images small: the files in `docs/images/` are PNGs of 1280×720 or 1280×800, under 100 KB each.
 - Show only synthetic data. Never use screenshots of a real collection or profile.
 
 ## 7. Updating a published add-on

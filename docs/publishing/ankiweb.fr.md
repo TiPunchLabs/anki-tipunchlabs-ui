@@ -126,7 +126,7 @@ Après l'envoi :
   `<img src="https://...">`. Le rendu par AnkiWeb est **[à vérifier]** : regardez l'aperçu après l'enregistrement.
 - Utilisez les URL brutes GitHub des fichiers `docs/images/*.png` une fois le dépôt public, par exemple
   `https://raw.githubusercontent.com/TiPunchLabs/anki-tipunchlabs-ui/main/docs/images/deck-screen-light.png`.
-- Gardez des images légères : celles de `docs/images/` sont des PNG en 1280×800.
+- Gardez des images légères : celles de `docs/images/` sont des PNG en 1280×720 ou 1280×800, de moins de 100 Ko chacun.
 - Montrez uniquement des données synthétiques, jamais une capture d'une vraie collection ou d'un vrai profil.
 
 ## 7. Mettre à jour un module publié
