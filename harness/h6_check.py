@@ -29,7 +29,7 @@ TODAY_JS = """(() => { const t = document.getElementById('amu-today');
 
 def live(run: str) -> dict:
     """Read both the add-on block and the native figures from one rendered deck list."""
-    with Session(run, FIXTURES / "F" / "collection.anki2", addons={"anki_modern_ui": ADDON_SRC}) as s:
+    with Session(run, FIXTURES / "F" / "collection.anki2", addons={"anki_tipunchlabs_ui": ADDON_SRC}) as s:
         s.start()
         rows = s.eval("deckbrowser", DECK_ROWS_JS)
         today = s.eval("deckbrowser", TODAY_JS)

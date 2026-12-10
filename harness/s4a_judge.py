@@ -27,7 +27,7 @@ HELP_ROWS = 40  # 42 keys: Space / Enter and r / F5 share a row
 CARD_SCRIPTS = {"ground.js", "probe.js"}  # the reviewer feature's read-only reporters (S3b R8, probe)
 VISIBLE = {"review_header": ("deck", "counts"), "session_progress": ("progress",), "mark_star": ("mark",)}
 FR = {
-    "window": "Anki Modern UI : raccourcis",
+    "window": "Anki TiPunchLabs UI : raccourcis",
     "title": "RACCOURCIS",
     "button": "Raccourcis (?)",
     "row": "Afficher la réponse",
@@ -130,7 +130,7 @@ def check_mark(n: dict[str, Any], a: dict[str, Any]) -> list[str]:
     return out
 
 
-def check_help(n: dict[str, Any], a: dict[str, Any], title: str = "Anki Modern UI: shortcuts") -> list[str]:
+def check_help(n: dict[str, Any], a: dict[str, Any], title: str = "Anki TiPunchLabs UI: shortcuts") -> list[str]:
     """`?` opens the overlay and nothing else; every listed key is bound; Esc and the button work; natively `?`
     does nothing."""
     out = []

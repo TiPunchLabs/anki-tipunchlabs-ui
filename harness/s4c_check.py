@@ -46,7 +46,7 @@ CARD_JS = """(() => { const qa = document.getElementById('qa'), pre = qa && qa.q
   const r = getComputedStyle(document.documentElement), b = getComputedStyle(document.body);
   return {qaHtml: qa ? qa.innerHTML : null, pre: st(pre), code: st(qa && qa.querySelector('pre code')),
     hasPre: !!pre, link: !!document.getElementById('amu-card-code'),
-    amuLinks: [...document.querySelectorAll('link[href*="anki_modern_ui"]')].map(l => l.href.split('/').pop()),
+    amuLinks: [...document.querySelectorAll('link[href*="anki_tipunchlabs_ui"]')].map(l => l.href.split('/').pop()),
     amuNodes: document.querySelectorAll('[data-amu-rv], .amu-rv-chip, #amu-help').length,
     ground: [r.backgroundColor, b.backgroundColor, b.color, b.fontFamily],
     canvas: r.getPropertyValue('--canvas').trim(),
@@ -73,7 +73,7 @@ BOTTOM_JS = "(() => ({innerHeight: window.innerHeight}))()"
 
 def write(s: Session, conf: dict[str, Any]) -> None:
     """Save the add-on config as the config dialog does; in review, saving redraws the card on its question side."""
-    s.drive("write_config", addon="anki_modern_ui", conf=conf)
+    s.drive("write_config", addon="anki_tipunchlabs_ui", conf=conf)
     time.sleep(2.5)
     if s.drive("review_extras")["result"].get("state") == "review":
         wait_question(s)
@@ -218,7 +218,7 @@ def run(run_name: str, mode: str) -> dict[str, Any]:
     with Session(
         run_name,
         FIXTURES / "F" / "collection.anki2",
-        addons={"anki_modern_ui": ADDON_SRC},
+        addons={"anki_tipunchlabs_ui": ADDON_SRC},
         driver=True,
         lang="fr_FR" if mode == "fr" else "en_US",
     ) as s:

@@ -45,15 +45,15 @@ CARD_JS = """(() => { const r = getComputedStyle(document.documentElement), qa =
           bodyClass: document.body.className, htmlClass: document.documentElement.className,
           htmlStyle: document.documentElement.getAttribute('style'), bodyStyle: document.body.getAttribute('style'),
           qaHtml: qa ? qa.innerHTML : null, qaStyles: styles, viewport: [window.innerWidth, window.innerHeight],
-          amuLinks: [...document.querySelectorAll('link[href*="anki_modern_ui"]')].map(l => l.href.split('/').pop()),
-          amuScripts: [...document.querySelectorAll('script[src*="anki_modern_ui"]')].map(l => l.src.split('/').pop())};
+          amuLinks: [...document.querySelectorAll('link[href*="anki_tipunchlabs_ui"]')].map(l => l.href.split('/').pop()),
+          amuScripts: [...document.querySelectorAll('script[src*="anki_tipunchlabs_ui"]')].map(l => l.src.split('/').pop())};
 })()""".replace("__VARS__", json.dumps(list(CARD_VARS)))
 BAR_JS = """(() => { const h = document.documentElement, cs = s => { const e = document.querySelector(s);
     return e ? getComputedStyle(e) : null; };
   const btn = s => { const c = cs(s); return c ? [c.backgroundColor, c.color, c.borderTopColor, c.fontFamily.slice(0, 30)] : null; };
   return {night: h.classList.contains('night-mode'), amuGround: h.dataset.amuGround || null,
           amuState: h.dataset.amuState || null, bodyBg: getComputedStyle(document.body).backgroundColor,
-          amuLinks: [...document.querySelectorAll('link[href*="anki_modern_ui"]')].map(l => l.href.split('/').pop()),
+          amuLinks: [...document.querySelectorAll('link[href*="anki_tipunchlabs_ui"]')].map(l => l.href.split('/').pop()),
           ansbut: btn('#ansbut'), defease: btn('#defease'), ease1: btn('button[data-ease="1"]'),
           counters: ['new-count', 'learn-count', 'review-count'].map(c => { const e = document.querySelector('#ansbut .' + c);
             return e ? [e.innerText, getComputedStyle(e).color, getComputedStyle(e).fontFamily.slice(0, 30)] : null; }),
@@ -427,7 +427,7 @@ def _phase(report: dict[str, Any], name: str, fn: Callable[[], None]) -> bool:
 
 def run(run_name: str, mode: str) -> dict[str, Any]:
     """S3b check end to end (one launch)."""
-    addons = {"anki_modern_ui": ADDON_SRC} if mode == "addon" else None
+    addons = {"anki_tipunchlabs_ui": ADDON_SRC} if mode == "addon" else None
     report: dict[str, Any] = {"run": run_name, "mode": mode}
 
     def start_review() -> None:
@@ -442,7 +442,7 @@ def run(run_name: str, mode: str) -> dict[str, Any]:
     def kill() -> None:
         if mode == "addon":
             conf = {"features": {"theme": True, "deck_screen": True, "reviewer": False}, "deck_screen_today_block": True}
-            report["kill_reviewer"] = s.drive("write_config", addon="anki_modern_ui", conf=conf)
+            report["kill_reviewer"] = s.drive("write_config", addon="anki_tipunchlabs_ui", conf=conf)
         time.sleep(2.0)
         review_again(s, "reviewer-off", report)
 

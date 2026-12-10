@@ -1,6 +1,6 @@
-Anki Modern UI. Chaque fonction se désactive séparément ; l'écran redevient natif dès l'enregistrement
+Anki TiPunchLabs UI. Chaque fonction se désactive séparément ; l'écran redevient natif dès l'enregistrement
 de cette configuration (le module rafraîchit la fenêtre principale).
-Version : Outils > « Anki Modern UI : à propos » affiche la version du module et celle d'Anki.
+Version : Outils > « Anki TiPunchLabs UI : à propos » affiche la version du module et celle d'Anki.
 
 - `features.theme` : couleurs, polices et jetons TiPunch sur la barre d'outils, l'aperçu du paquet et les barres du bas.
 - `features.deck_screen` : tableau de bord de l'écran des paquets (en-tête, tuiles, carte des paquets, bouton Étudier).

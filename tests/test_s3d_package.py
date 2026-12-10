@@ -36,7 +36,7 @@ def test_package_holds_exactly_the_tracked_addon_files(tmp_path: Path) -> None:
 
 def test_manifest_matches_anki_schema_and_compat_range() -> None:
     manifest = json.loads((ROOT / "addon" / "manifest.json").read_text())
-    assert manifest["package"] == "anki_modern_ui" and manifest["name"] == "Anki Modern UI"
+    assert manifest["package"] == "anki_tipunchlabs_ui" and manifest["name"] == "Anki TiPunchLabs UI"
     assert manifest["min_point_version"] == int(
         re.search(r"^TESTED_MIN = (\d+)", (ROOT / "addon" / "compat.py").read_text(), re.MULTILINE).group(1)
     )

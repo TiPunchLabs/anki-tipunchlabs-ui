@@ -23,7 +23,7 @@ from . import card_style, compat, dashboard, features, ground, i18n, review_ui
 from .data import adapters, indicators
 
 PROBE_PREFIX = "amu:probe:"
-LOG_PREFIX = "[anki-modern-ui]"
+LOG_PREFIX = "[anki-tipunchlabs-ui]"
 # D-S3-SCOPE-PULL: one switch per pulled indicator (config key -> indicator)
 EXTRA_SWITCHES = {
     "indicator_activity_7d": "activity",
@@ -165,7 +165,7 @@ class Controller:
         active = ", ".join([f.name for f in self.active()] + heat + sorted(self.review.on) + code) or i18n.t("none")
         tested = i18n.t("yes" if self.caps.in_tested_range else "no")
         lines = [
-            f"Anki Modern UI {version}",
+            f"Anki TiPunchLabs UI {version}",
             i18n.t("about_anki", anki=aqt.appVersion, tested=tested),
             i18n.t("about_active", active=active),
         ]
@@ -186,7 +186,7 @@ class Controller:
 
     def _add_about_action(self) -> None:
         action = QAction(i18n.t("menu_about"), mw)
-        qconnect(action.triggered, lambda: showInfo(self.about_text(), title="Anki Modern UI"))
+        qconnect(action.triggered, lambda: showInfo(self.about_text(), title="Anki TiPunchLabs UI"))
         mw.form.menuTools.addAction(action)
 
     # hooks ---------------------------------------------------------------------------------

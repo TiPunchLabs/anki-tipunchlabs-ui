@@ -32,7 +32,7 @@ def test_both_tables_have_the_same_keys_and_placeholders() -> None:
 def test_french_strings_are_french() -> None:
     assert i18n.t("card_title", "fr") == "Mes paquets" and i18n.t("card_title", "en") == "My decks"
     assert i18n.t("mature", "fr").startswith("Mûres") and i18n.t("to_study", "fr") == "à étudier aujourd'hui"
-    assert i18n.t("notice", "fr", names="X") == "Anki Modern UI : X est activé."
+    assert i18n.t("notice", "fr", names="X") == "Anki TiPunchLabs UI : X est activé."
     assert i18n.t("card_title", "xx") == "My decks"
 
 
@@ -69,7 +69,7 @@ def test_native_labels_stay_native_and_own_labels_come_from_i18n() -> None:
 def test_notices_about_and_menu_are_translated() -> None:
     tree = ast.parse(MAIN)
     strings = [n.value for n in ast.walk(tree) if isinstance(n, ast.Constant) and isinstance(n.value, str)]
-    assert not [s for s in strings if "is enabled" in s or "Active features" in s or s == "Anki Modern UI: about"]
+    assert not [s for s in strings if "is enabled" in s or "Active features" in s or s == "Anki TiPunchLabs UI: about"]
     assert 'i18n.t("menu_about")' in MAIN and "set_config_help_action" in MAIN
 
 
@@ -81,4 +81,4 @@ def test_config_help_exists_in_both_languages_with_the_same_keys() -> None:
     conf = json.loads((ROOT / "addon" / "config.json").read_text())
     documented = {k.removeprefix("features.") for k in keys(en)}
     assert documented == set(conf) - {"features"} | set(conf["features"])
-    assert "Outils" in fr and "« Anki Modern UI : à propos »" in fr
+    assert "Outils" in fr and "« Anki TiPunchLabs UI : à propos »" in fr

@@ -156,7 +156,7 @@ SCENARIOS = {"3": scenario3, "4": scenario4, "5": scenario5}
 
 def run(which: str, run_name: str, mode: str) -> dict[str, Any]:
     """Run one scenario on a fresh fixture copy and summarize the net effect."""
-    addons = {"anki_modern_ui": ADDON_SRC} if mode == "addon" else None
+    addons = {"anki_tipunchlabs_ui": ADDON_SRC} if mode == "addon" else None
     with Session(run_name, FIXTURES / "F" / "collection.anki2", addons=addons) as s:
         s.start()
         s.shot("00-start")

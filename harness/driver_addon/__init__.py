@@ -58,7 +58,7 @@ def _add_probe_selector(feature: str, context: str, selector: str) -> dict:
     """Test-only: add a selector the page cannot have to one feature's probe (forced fallback)."""
     import sys
 
-    feats = sys.modules["anki_modern_ui.features"]
+    feats = sys.modules["anki_tipunchlabs_ui.features"]
     f = next(x for x in feats.ALL if x.name == feature)
     f.probes[context] = (*f.probes.get(context, ()), selector)
     return {"feature": feature, "context": context, "probes": list(f.probes[context])}
@@ -68,7 +68,7 @@ def _controller_state() -> dict:
     """Test-only: the add-on controller's active features and probe failures."""
     import sys
 
-    ctl = sys.modules["anki_modern_ui.main"].controller
+    ctl = sys.modules["anki_tipunchlabs_ui.main"].controller
     return {
         "active": [f.name for f in ctl.active()],
         "probe_failed": sorted(ctl.probe_failed),
@@ -100,7 +100,7 @@ def _review_extras() -> dict:
 
     from aqt.qt import QKeySequence
 
-    main = sys.modules.get("anki_modern_ui.main")
+    main = sys.modules.get("anki_tipunchlabs_ui.main")
     ctl = main.controller if main is not None else None  # None in the native run
     col = mw.col
     card = getattr(mw.reviewer, "card", None) if mw.state == "review" else None
@@ -122,7 +122,7 @@ def _review_extras() -> dict:
         out["tags"] = list(col.get_note(card.nid).tags)  # S4c chips oracle (read only)
     if ctl is None:
         return out
-    rx = sys.modules["anki_modern_ui.review_extras"]
+    rx = sys.modules["anki_tipunchlabs_ui.review_extras"]
     portable = lambda k: QKeySequence(k).toString(QKeySequence.SequenceFormat.PortableText)
     listed = rx.help_keys(ctl.review.sections())
     out["help_keys"] = listed

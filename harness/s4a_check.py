@@ -39,7 +39,7 @@ from harness.s3c_check import _phase
 from harness.session import Session
 
 SIZES = ((1280, 800), (1920, 1080))
-HELP_TITLE = {"en": "Anki Modern UI: shortcuts", "fr": "Anki Modern UI : raccourcis"}
+HELP_TITLE = {"en": "Anki TiPunchLabs UI: shortcuts", "fr": "Anki TiPunchLabs UI : raccourcis"}
 SWITCH = {
     "session_progress": "review_session_progress",
     "review_header": "review_header",
@@ -64,8 +64,8 @@ TOOLBAR_JS = """(() => { const q = s => document.querySelector(s), slot = n => q
     fill: q('.amu-rv-fill') ? q('.amu-rv-fill').style.width : null,
     star: star ? {text: star.textContent, pressed: star.getAttribute('aria-pressed'), title: star.title} : null,
     visible: {deck: vis('deck'), counts: vis('counts'), progress: vis('progress'), mark: vis('mark')},
-    amuLinks: [...document.querySelectorAll('link[href*="anki_modern_ui"]')].map(l => l.href.split('/').pop()),
-    amuScripts: [...document.querySelectorAll('script[src*="anki_modern_ui"]')].map(l => l.src.split('/').pop()),
+    amuLinks: [...document.querySelectorAll('link[href*="anki_tipunchlabs_ui"]')].map(l => l.href.split('/').pop()),
+    amuScripts: [...document.querySelectorAll('script[src*="anki_tipunchlabs_ui"]')].map(l => l.src.split('/').pop()),
     overflowX: document.documentElement.scrollWidth > window.innerWidth,
     innerHeight: window.innerHeight, focus: document.hasFocus()};
 })()"""
@@ -75,14 +75,14 @@ BOTTOM_JS = """(() => { const q = s => document.querySelector(s), b = q('#amu-he
     help: b ? {text: b.innerText, title: b.title,
       editRow: b.getBoundingClientRect().top === q('#innertable td.stat button').getBoundingClientRect().top,
       inside: b.getBoundingClientRect().bottom <= window.innerHeight} : null,
-    amuLinks: [...document.querySelectorAll('link[href*="anki_modern_ui"]')].map(l => l.href.split('/').pop()),
-    amuScripts: [...document.querySelectorAll('script[src*="anki_modern_ui"]')].map(l => l.src.split('/').pop()),
+    amuLinks: [...document.querySelectorAll('link[href*="anki_tipunchlabs_ui"]')].map(l => l.href.split('/').pop()),
+    amuScripts: [...document.querySelectorAll('script[src*="anki_tipunchlabs_ui"]')].map(l => l.src.split('/').pop()),
     innerHeight: window.innerHeight, focus: document.hasFocus()};
 })()"""
 CARD_JS = """(() => { const m = document.getElementById('_mark');
   return {nativeStar: m ? (!m.hidden && getComputedStyle(m).display !== 'none') : null,
-    amuLinks: [...document.querySelectorAll('link[href*="anki_modern_ui"]')].map(l => l.href.split('/').pop()),
-    amuScripts: [...document.querySelectorAll('script[src*="anki_modern_ui"]')].map(l => l.src.split('/').pop()),
+    amuLinks: [...document.querySelectorAll('link[href*="anki_tipunchlabs_ui"]')].map(l => l.href.split('/').pop()),
+    amuScripts: [...document.querySelectorAll('script[src*="anki_tipunchlabs_ui"]')].map(l => l.src.split('/').pop()),
     amuNodes: document.querySelectorAll('[data-amu-rv], #amu-help, .amu-help').length,
     viewport: [window.innerWidth, window.innerHeight], focus: document.hasFocus()};
 })()"""
@@ -91,7 +91,7 @@ HELP_JS = """(() => ({title: document.querySelector('h1') ? document.querySelect
     rows: [...s.querySelectorAll('dt')].map(dt => [[...dt.querySelectorAll('kbd')].map(k => k.innerText).join(' / '),
                                                    dt.nextElementSibling ? dt.nextElementSibling.innerText : null])})),
   bg: getComputedStyle(document.body).backgroundColor, night: document.documentElement.classList.contains('night-mode'),
-  amuLinks: [...document.querySelectorAll('link[href*="anki_modern_ui"]')].map(l => l.href.split('/').pop())}))()"""
+  amuLinks: [...document.querySelectorAll('link[href*="anki_tipunchlabs_ui"]')].map(l => l.href.split('/').pop())}))()"""
 
 
 def probe(s: Session) -> dict[str, Any]:
@@ -325,7 +325,7 @@ def typein(s: Session, report: dict[str, Any], addon: bool) -> None:
 
 
 def write(s: Session, conf: dict[str, Any]) -> dict[str, Any]:
-    res = s.drive("write_config", addon="anki_modern_ui", conf=conf)["result"]
+    res = s.drive("write_config", addon="anki_tipunchlabs_ui", conf=conf)["result"]
     time.sleep(2.0)
     return res
 
@@ -388,7 +388,7 @@ def run(run_name: str, mode: str) -> dict[str, Any]:
     """S4a check end to end (one launch)."""
     addon = mode in ("addon", "fr")
     lang = "fr" if mode == "fr" else "en"
-    addons = {"anki_modern_ui": ADDON_SRC} if addon else None
+    addons = {"anki_tipunchlabs_ui": ADDON_SRC} if addon else None
     report: dict[str, Any] = {"run": run_name, "mode": mode, "lang": lang}
     with Session(
         run_name,

@@ -1,6 +1,6 @@
 {
-  "package": "anki_modern_ui",
-  "name": "Anki Modern UI",
+  "package": "anki_tipunchlabs_ui",
+  "name": "Anki TiPunchLabs UI",
   "min_point_version": 260900,
   "human_version": "0.2.0"
 }

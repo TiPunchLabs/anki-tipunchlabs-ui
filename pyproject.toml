@@ -1,7 +1,7 @@
 [project]
-name = "anki-modern-ui"
+name = "anki-tipunchlabs-ui"
 version = "0.2.0"  # PEP 440 image of addon/manifest.json human_version (tests/test_s4b_version.py)
-description = "Anki Modern UI - hooks-only TiPunch Labs reskin add-on for Anki Desktop (POC)"
+description = "Anki TiPunchLabs UI - hooks-only TiPunch Labs reskin add-on for Anki Desktop (POC)"
 license = "AGPL-3.0-or-later"
 requires-python = ">=3.13,<3.14"
 dependencies = []

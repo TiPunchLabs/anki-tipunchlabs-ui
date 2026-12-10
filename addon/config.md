@@ -1,6 +1,6 @@
-Anki Modern UI. Each feature can be switched off independently; the screen returns to native
+Anki TiPunchLabs UI. Each feature can be switched off independently; the screen returns to native
 after a refresh (the add-on refreshes the main window when this configuration is saved).
-Version: Tools > "Anki Modern UI: about" shows this add-on's version and the running Anki version.
+Version: Tools > "Anki TiPunchLabs UI: about" shows this add-on's version and the running Anki version.
 
 - `features.theme`: TiPunch tokens, fonts and colours on the toolbar, overview and bottom bars.
 - `features.deck_screen`: deck screen dashboard (header, indicator tiles, deck card, study action).

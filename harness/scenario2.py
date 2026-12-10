@@ -33,7 +33,7 @@ PLAN: list[tuple[str, str]] = (
 
 def run(run_name: str, mode: str, theme: str = "light", version: str = "26.09.5", deck: str = "Python") -> dict:
     """Execute scenario 2 on a fresh fixture copy; return the run summary."""
-    addons = {"anki_modern_ui": ADDON_SRC} if mode == "addon" else None
+    addons = {"anki_tipunchlabs_ui": ADDON_SRC} if mode == "addon" else None
     with Session(run_name, FIXTURES / "F" / "collection.anki2", addons=addons, theme=theme, version=version) as s:
         return _drive(s, run_name, mode, deck)
 
