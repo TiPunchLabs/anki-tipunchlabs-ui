@@ -19,3 +19,5 @@ playwright-report/
 *.local
 # Built add-on packages
 dist/
+# Local release packages built by hand (use dist/ from scripts/build_ankiaddon.py)
+addons/
