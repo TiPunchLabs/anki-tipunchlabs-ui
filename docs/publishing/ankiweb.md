@@ -21,8 +21,10 @@ The sources are listed at the end.
    - Create or use the account well before the planned release.
 2. **Licence.** AnkiWeb does not ask for a licence in the documented flow.
    - State the licence in the description and link to the repository.
-   - The add-on is under the licence in `LICENSE` (AGPL-3.0-or-later today). The bundled fonts are under SIL OFL 1.1,
-     and their licence files ship inside the package.
+   - The add-on is MIT (`LICENSE`, also shipped in the package as `LICENSE.txt`). The bundled fonts are under SIL
+     OFL 1.1, and their licence files ship inside the package.
+   - The AGPL test pages in `tests/fixtures/pages/` are not in the package, so the description only needs to say MIT
+     plus OFL for the fonts.
 3. **Public source (recommended).** If the description links to GitHub, make the repository public first.
    Otherwise the link gives a 404.
 4. **Screenshots.** They live in `docs/images/`. Once the repository is public, the description can reference them
@@ -59,7 +61,7 @@ Keep the `.sha256` file with the release.
 | User data must not live in the add-on folder: everything except `user_files/` is replaced on upgrade | [docs] | The add-on keeps its settings in `meta.json` (managed by Anki) and stores no files |
 
 Expected contents (version 0.2.0) are listed in the release report: Python modules, `config.*`, `manifest.json`,
-`web/*.css|js`, and `web/fonts/*.woff2` with the two OFL licence texts.
+`LICENSE.txt`, `web/*.css|js`, and `web/fonts/*.woff2` with the two OFL licence texts.
 
 ## 4. manifest.json fields
 

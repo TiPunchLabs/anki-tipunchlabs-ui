@@ -6,6 +6,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Changed
+- Licence changed from AGPL-3.0-or-later to MIT (Copyright 2026 TiPunchLabs). Exception: the test pages in
+  `tests/fixtures/pages/` were captured from Anki and stay under AGPL-3.0-or-later (see their `NOTICE`). They are
+  never shipped in the add-on. The package now includes `LICENSE.txt`.
 - Project renamed from "Anki Modern UI" to "Anki TiPunchLabs UI". The add-on package id is now
   `anki_tipunchlabs_ui` (it was `anki_modern_ui`). The old id is a separate add-on for Anki: remove it after
   installing this one, and set your config again if you had changed it (#10).

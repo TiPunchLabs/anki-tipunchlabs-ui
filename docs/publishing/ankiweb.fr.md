@@ -22,8 +22,10 @@ Les sources sont listées en fin de document.
    - Créez ou utilisez le compte bien avant la date de publication prévue.
 2. **Licence** : le parcours documenté ne demande pas de licence.
    - Indiquez-la dans la description, avec un lien vers le dépôt.
-   - Le module est sous la licence du fichier `LICENSE` (AGPL-3.0-or-later à ce jour). Les polices incluses sont sous
-     SIL OFL 1.1, et leurs fichiers de licence sont dans le paquet.
+   - Le module est sous licence MIT (`LICENSE`, également livré dans le paquet sous le nom `LICENSE.txt`). Les
+     polices incluses sont sous SIL OFL 1.1, et leurs fichiers de licence sont dans le paquet.
+   - Les pages de test AGPL de `tests/fixtures/pages/` ne sont pas dans le paquet : la description peut se contenter
+     d'indiquer MIT, plus OFL pour les polices.
 3. **Code source public** (recommandé) : si la description renvoie vers GitHub, rendez d'abord le dépôt public.
    Sinon, le lien mène à une erreur 404.
 4. **Captures d'écran** : elles se trouvent dans `docs/images/`. Une fois le dépôt public, la description peut les
@@ -60,7 +62,7 @@ Conservez le fichier `.sha256` avec la version publiée.
 | Pas de données utilisateur dans le dossier du module : tout sauf `user_files/` est remplacé à la mise à jour | [docs] | Le module garde ses réglages dans `meta.json` (géré par Anki) et ne stocke aucun fichier |
 
 Le contenu attendu de la version 0.2.0 figure dans le rapport de publication : les modules Python, `config.*`,
-`manifest.json`, `web/*.css|js`, et `web/fonts/*.woff2` avec les deux licences OFL.
+`manifest.json`, `LICENSE.txt`, `web/*.css|js`, et `web/fonts/*.woff2` avec les deux licences OFL.
 
 ## 4. Champs de manifest.json
 

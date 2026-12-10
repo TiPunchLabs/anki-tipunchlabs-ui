@@ -119,5 +119,13 @@ Consulta [CONTRIBUTING.md](CONTRIBUTING.md) y [SECURITY.md](SECURITY.md). Los ca
 
 ## Licencia
 
-AGPL-3.0-or-later (ver [`LICENSE`](LICENSE)). Las tipografías incluidas están bajo la SIL Open Font License 1.1 (ver
-`addon/web/fonts/`).
+MIT, Copyright (c) 2026 TiPunchLabs (ver [`LICENSE`](LICENSE)).
+
+### Excepciones de licencia
+
+- `tests/fixtures/pages/`: páginas de prueba capturadas de Anki. Incluyen el CSS y el marcado propios de Anki, así
+  que siguen bajo AGPL-3.0-or-later (Ankitects), como explica
+  [`tests/fixtures/pages/NOTICE`](tests/fixtures/pages/NOTICE). Son solo datos de prueba y nunca se incluyen en el
+  paquete del complemento.
+- `addon/web/fonts/`: Space Grotesk y JetBrains Mono, bajo la SIL Open Font License 1.1 (los textos de licencia
+  están junto a las tipografías).

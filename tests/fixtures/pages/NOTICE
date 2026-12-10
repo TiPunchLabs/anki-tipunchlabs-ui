@@ -1,0 +1,12 @@
+Third-party content: AGPL-3.0-or-later
+
+The HTML files in this directory were captured from a running Anki Desktop 26.09.5 by the test harness
+(harness/scenario1.py and harness/matrix.py --write-fixtures), with a synthetic test collection. Each page keeps
+Anki's own compiled CSS (the <style data-native="1"> block) and Anki's page markup.
+
+That content is part of Anki, Copyright Ankitects Pty Ltd and contributors, licensed under the GNU Affero General
+Public License v3.0 or later: https://github.com/ankitects/anki/blob/main/LICENSE
+
+These files are therefore NOT covered by this project's MIT licence. They stay under AGPL-3.0-or-later. They are
+test data only: the Playwright tests load the add-on's CSS into them. They are never part of the add-on package
+(scripts/build_ankiaddon.py packages only addon/).

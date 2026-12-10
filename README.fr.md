@@ -118,5 +118,13 @@ Voir [CONTRIBUTING.md](CONTRIBUTING.md) et [SECURITY.md](SECURITY.md). L'histori
 
 ## Licence
 
-AGPL-3.0-or-later (voir [`LICENSE`](LICENSE)). Les polices incluses sont sous licence SIL Open Font License 1.1 (voir
-`addon/web/fonts/`).
+MIT, Copyright (c) 2026 TiPunchLabs (voir [`LICENSE`](LICENSE)).
+
+### Exceptions de licence
+
+- `tests/fixtures/pages/` : pages de test capturées dans Anki. Elles contiennent le CSS et le balisage d'Anki, et
+  restent donc sous AGPL-3.0-or-later (Ankitects), comme l'explique
+  [`tests/fixtures/pages/NOTICE`](tests/fixtures/pages/NOTICE). Ce sont uniquement des données de test, jamais
+  livrées dans le paquet du module.
+- `addon/web/fonts/` : Space Grotesk et JetBrains Mono, sous SIL Open Font License 1.1 (les textes de licence sont
+  à côté des polices).

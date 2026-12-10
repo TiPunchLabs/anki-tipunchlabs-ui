@@ -104,5 +104,12 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md). Changes a
 
 ## License
 
-AGPL-3.0-or-later (see [`LICENSE`](LICENSE)). Bundled fonts are under the SIL Open Font License 1.1 (see
-`addon/web/fonts/`).
+MIT, Copyright (c) 2026 TiPunchLabs (see [`LICENSE`](LICENSE)).
+
+### Licensing exceptions
+
+- `tests/fixtures/pages/`: test pages captured from Anki. They embed Anki's own CSS and markup, so they stay under
+  AGPL-3.0-or-later (Ankitects), as explained in [`tests/fixtures/pages/NOTICE`](tests/fixtures/pages/NOTICE).
+  They are test data only and are never shipped in the add-on package.
+- `addon/web/fonts/`: Space Grotesk and JetBrains Mono, under the SIL Open Font License 1.1 (licence texts next to
+  the fonts).

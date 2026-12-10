@@ -61,5 +61,4 @@ The interface is in English and French, following Anki's language.
 - Bug reports and questions: [GitHub issues](https://github.com/TiPunchLabs/anki-tipunchlabs-ui/issues). Please
   include your Anki version and the add-on version (Tools > "Anki TiPunchLabs UI: about").
 - Source code: https://github.com/TiPunchLabs/anki-tipunchlabs-ui
-- Licence: AGPL-3.0-or-later. Bundled fonts (Space Grotesk, JetBrains Mono) are under the SIL Open Font
-  License 1.1.
+- Licence: MIT. Bundled fonts (Space Grotesk, JetBrains Mono) are under the SIL Open Font License 1.1.
