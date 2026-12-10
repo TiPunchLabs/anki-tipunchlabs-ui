@@ -1,4 +1,4 @@
-"""Anki TiPunchLabs UI: hooks-only TiPunch Labs reskin of Anki 26.09. AGPL-3.0-or-later."""
+"""Anki TiPunchLabs UI: hooks-only TiPunch Labs reskin of Anki 26.09. MIT licence."""
 
 from __future__ import annotations
 
