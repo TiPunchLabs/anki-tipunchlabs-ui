@@ -99,7 +99,7 @@ def screens(s: Session, report: dict[str, Any], addon: bool, sizes: tuple[tuple[
 
 
 def write(s: Session, conf: dict[str, Any]) -> dict[str, Any]:
-    res = s.drive("write_config", addon="anki_modern_ui", conf=conf)["result"]
+    res = s.drive("write_config", addon="anki_tipunchlabs_ui", conf=conf)["result"]
     time.sleep(2.5)
     return res
 
@@ -128,7 +128,7 @@ def kill(s: Session, report: dict[str, Any]) -> None:
 def run(run_name: str, mode: str) -> dict[str, Any]:
     """S4b check end to end (one launch)."""
     addon = mode in ("addon", "fr", "conflict")
-    addons: dict[str, Path] | None = {"anki_modern_ui": ADDON_SRC} if addon else None
+    addons: dict[str, Path] | None = {"anki_tipunchlabs_ui": ADDON_SRC} if addon else None
     if mode == "conflict":
         addons = {**(addons or {}), "1771074083": STUB_RH}
     lang = "fr_FR" if mode == "fr" else "en_US"

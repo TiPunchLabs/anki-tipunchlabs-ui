@@ -1,4 +1,4 @@
-# Anki Modern UI
+# Anki TiPunchLabs UI
 
 A TiPunch Labs reskin and light dashboard for Anki Desktop, built as a hooks-only add-on:
 no fork of Anki, no template edits, no collection writes beyond native user actions.

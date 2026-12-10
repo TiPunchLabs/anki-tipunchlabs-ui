@@ -20,7 +20,7 @@ CSS_PROBE = """(() => ({
 
 def main(run: str, mode: str, theme: str) -> None:
     """Visit the main screens and record CSS links, fonts and screenshots."""
-    addons = {"anki_modern_ui": ADDON_SRC} if mode == "addon" else None
+    addons = {"anki_tipunchlabs_ui": ADDON_SRC} if mode == "addon" else None
     with Session(run, FIXTURES / "F" / "collection.anki2", addons=addons, theme=theme) as s:
         s.start()
         time.sleep(1)

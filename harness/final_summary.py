@@ -169,7 +169,7 @@ def check_install(r: dict[str, Any], pkg: Path) -> dict[str, Any]:
     if sorted(active) != ["deck_screen", "reviewer", "theme"]:
         problems.append(f"active {active}")
     text = (r.get("about") or {}).get("text") or ""
-    if f"Anki Modern UI {version}" not in text:
+    if f"Anki TiPunchLabs UI {version}" not in text:
         problems.append("about does not name the package version")
     scr = s3c_compare.screens({}, r)
     if not scr["ok"]:

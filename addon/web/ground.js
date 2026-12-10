@@ -1,4 +1,4 @@
-/* Anki Modern UI, R8: report the card page's ground to the add-on so the reviewer bars can match it.
+/* Anki TiPunchLabs UI, R8: report the card page's ground to the add-on so the reviewer bars can match it.
  *
  * Read-only: no DOM node, attribute, style or variable of the card page is written. Observers watch the
  * html/body classes (night mode, card ordinal) and #qa (each card fades in by its style.opacity), then the

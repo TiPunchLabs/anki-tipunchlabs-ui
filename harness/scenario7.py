@@ -1,5 +1,5 @@
 """Scenario 7 (informative): Modern Stats Dashboard (copied read-only from the owner's add-on folder,
-without its meta.json user config) alone, then together with Anki Modern UI.
+without its meta.json user config) alone, then together with Anki TiPunchLabs UI.
 Usage: uv run python -m harness.scenario7 <run-prefix>
 """
 
@@ -31,10 +31,10 @@ def copy_msd() -> object:
 
 
 def run(prefix: str) -> dict:
-    """Two launches: MSD alone, MSD + Anki Modern UI."""
+    """Two launches: MSD alone, MSD + Anki TiPunchLabs UI."""
     msd = copy_msd()
     rep: dict = {}
-    for label, addons in (("msd-only", {MSD_ID: msd}), ("msd-plus-amu", {MSD_ID: msd, "anki_modern_ui": ADDON_SRC})):
+    for label, addons in (("msd-only", {MSD_ID: msd}), ("msd-plus-amu", {MSD_ID: msd, "anki_tipunchlabs_ui": ADDON_SRC})):
         with Session(f"{prefix}-{label}", FIXTURES / "F" / "collection.anki2", addons=addons) as s:
             s.start()
             time.sleep(2.5)
@@ -50,7 +50,7 @@ def run(prefix: str) -> dict:
             r["exit"] = s.quit()
             log = (s.out / "anki.log").read_text(errors="replace")
             r["traceback_lines"] = [ln for ln in log.splitlines() if "Traceback" in ln or "Error" in ln][:20]
-            r["amu_log"] = [ln for ln in log.splitlines() if "anki-modern-ui" in ln]
+            r["amu_log"] = [ln for ln in log.splitlines() if "anki-tipunchlabs-ui" in ln]
             rep[label] = r
             (s.out / "scenario7-report.json").write_text(json.dumps(r, indent=2))
     return rep

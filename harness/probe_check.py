@@ -48,7 +48,11 @@ def run(run_name: str, version: str = "26.09.5") -> dict[str, Any]:
     """Both probe paths in one disposable instance; writes probe-check-report.json."""
     rep: dict[str, Any] = {"run": run_name, "version": version}
     with Session(
-        run_name, FIXTURES / "F" / "collection.anki2", addons={"anki_modern_ui": ADDON_SRC}, driver=True, version=version
+        run_name,
+        FIXTURES / "F" / "collection.anki2",
+        addons={"anki_tipunchlabs_ui": ADDON_SRC},
+        driver=True,
+        version=version,
     ) as s:
         s.start()
         rep["state_start"] = s.drive("controller_state")["result"]

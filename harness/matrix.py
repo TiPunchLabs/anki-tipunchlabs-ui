@@ -47,7 +47,7 @@ def _both_sizes(s: Session, name: str) -> None:
 
 def run(run_name: str, mode: str, theme: str, write_fixtures: bool = False, version: str = "26.09.5") -> dict:
     """One session; returns and writes matrix.json (step -> note type, side, screenshots)."""
-    addons = {"anki_modern_ui": ADDON_SRC} if mode == "addon" else None
+    addons = {"anki_tipunchlabs_ui": ADDON_SRC} if mode == "addon" else None
     pages: dict[int, dict[str, str]] = {}
     with Session(run_name, FIXTURES / "F" / "collection.anki2", addons=addons, theme=theme, version=version) as s:
         s.start()

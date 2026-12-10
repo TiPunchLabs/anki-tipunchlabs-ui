@@ -1,4 +1,4 @@
-/* Anki Modern UI, S4a review extras on the toolbar page: deck name, native counters, session progress, star.
+/* Anki TiPunchLabs UI, S4a review extras on the toolbar page: deck name, native counters, session progress, star.
  *
  * The slots are the add-on's own tray items (documented tray hooks); main.py hands the state over with
  * amuReview.update(state) on every question, answer and collection operation, and null outside review.

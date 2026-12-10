@@ -1,4 +1,4 @@
-/* Anki Modern UI capability probe: reports missing expected selectors once per page load.
+/* Anki TiPunchLabs UI capability probe: reports missing expected selectors once per page load.
  *
  * Anki defines pycmd in a QWebChannel callback injected at DocumentReady
  * (qt/aqt/webview.py @26.09.5), so it is usually still undefined when this script runs.

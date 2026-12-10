@@ -28,7 +28,7 @@ from harness.session import Session
 
 SIZES = ((1280, 800), (1920, 1080))
 STUB_MSD = Path(__file__).resolve().parent / "stub_msd"
-ABOUT = "Anki Modern UI: about"
+ABOUT = "Anki TiPunchLabs UI: about"
 DASH_JS = """(() => { const q = s => document.querySelector(s), vh = innerHeight;
   const ex = q('#amu-extras'), today = q('#amu-today');
   const rs = [...document.querySelectorAll('body > center > *')].filter(e => getComputedStyle(e).position !== 'absolute')
@@ -36,7 +36,7 @@ DASH_JS = """(() => { const q = s => document.querySelector(s), vh = innerHeight
   let gaps = [], prev = 0; if (rs.length) { gaps = [rs[0].top]; prev = rs[0].bottom;
     for (const r of rs.slice(1)) { gaps.push(r.top - prev); prev = Math.max(prev, r.bottom); } gaps.push(vh - prev); }
   return {
-    amuLinks: [...document.querySelectorAll('link[href*="anki_modern_ui"]')].map(l => l.href.split('/').pop()),
+    amuLinks: [...document.querySelectorAll('link[href*="anki_tipunchlabs_ui"]')].map(l => l.href.split('/').pop()),
     head: q('.amu-head') ? q('.amu-head').innerText : null, caption: q('caption') ? q('caption').innerText : null,
     study: q('#amu-study') ? q('#amu-study').getAttribute('onclick') : null,
     today: today ? {...today.dataset} : null,
@@ -59,7 +59,7 @@ OVERVIEW_JS = """(() => { const vh = innerHeight;
     for (const r of rs.slice(1)) { gaps.push(Math.max(0, r.top - prev)); prev = Math.max(prev, r.bottom); } gaps.push(vh - prev); }
   return {vh, top: Math.round(top), below: Math.round(vh - bottom),
           gaps: gaps.map(Math.round), max_gap: gaps.length ? Math.round(Math.max(...gaps)) : null,
-          amuLinks: [...document.querySelectorAll('link[href*="anki_modern_ui"]')].map(l => l.href.split('/').pop())}; })()"""
+          amuLinks: [...document.querySelectorAll('link[href*="anki_tipunchlabs_ui"]')].map(l => l.href.split('/').pop())}; })()"""
 
 
 def focus_main(s: Session) -> None:
@@ -277,9 +277,9 @@ def actions(s: Session, report: dict[str, Any], addon: bool) -> None:
             lambda: (
                 s.drive("trigger_menu", text=ABOUT),
                 time.sleep(1.5),
-                text.update(s.drive("window_text", title="Anki Modern UI")["result"]),
+                text.update(s.drive("window_text", title="Anki TiPunchLabs UI")["result"]),
             ),
-            lambda b, a: "Anki Modern UI" in a["windows"],
+            lambda b, a: "Anki TiPunchLabs UI" in a["windows"],
             close_new(b0),
         )
         report["about"] = text
@@ -294,7 +294,7 @@ def actions(s: Session, report: dict[str, Any], addon: bool) -> None:
 def run(run_name: str, mode: str) -> dict[str, Any]:
     """S3c check end to end (one launch)."""
     addon = mode in ("addon", "conflict")
-    addons: dict[str, Path] | None = {"anki_modern_ui": ADDON_SRC} if addon else None
+    addons: dict[str, Path] | None = {"anki_tipunchlabs_ui": ADDON_SRC} if addon else None
     if mode == "conflict":
         addons = {**(addons or {}), "1063901297": STUB_MSD}
     report: dict[str, Any] = {"run": run_name, "mode": mode}
@@ -317,12 +317,13 @@ def run(run_name: str, mode: str) -> dict[str, Any]:
                 "features": {"theme": True, "deck_screen": False, "reviewer": True},
                 "deck_screen_today_block": True,
             }
-            report["kill_deck_screen"] = s.drive("write_config", addon="anki_modern_ui", conf=conf)
+            report["kill_deck_screen"] = s.drive("write_config", addon="anki_tipunchlabs_ui", conf=conf)
             time.sleep(2.5)
         wait_decks(s, False)
         report["after_kill"] = dash(s)
         report["after_kill_toolbar"] = s.eval(
-            "toolbar", "[...document.querySelectorAll('link[href*=\"anki_modern_ui\"]')].map(l => l.href.split('/').pop())"
+            "toolbar",
+            "[...document.querySelectorAll('link[href*=\"anki_tipunchlabs_ui\"]')].map(l => l.href.split('/').pop())",
         )
         for w, h in SIZES:
             s.set_size(w, h)
@@ -336,7 +337,8 @@ def run(run_name: str, mode: str) -> dict[str, Any]:
         report["controller"] = s.drive("controller_state")["result"]
         report["dashboard"] = dash(s)
         report["toolbar_links"] = s.eval(
-            "toolbar", "[...document.querySelectorAll('link[href*=\"anki_modern_ui\"]')].map(l => l.href.split('/').pop())"
+            "toolbar",
+            "[...document.querySelectorAll('link[href*=\"anki_tipunchlabs_ui\"]')].map(l => l.href.split('/').pop())",
         )
         for w, h in SIZES:
             s.set_size(w, h)

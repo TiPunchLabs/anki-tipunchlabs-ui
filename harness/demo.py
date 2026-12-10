@@ -28,7 +28,7 @@ from harness.software_gl import SOFTWARE_ENV
 
 VERSION = "26.09.5"
 MONITOR = "eDP-1"
-ADDON_NAME = "anki_modern_ui"
+ADDON_NAME = "anki_tipunchlabs_ui"
 LANGS = {"fr": "fr_FR", "en": "en_US"}
 RUNS_ROOT = SCRATCH / "demo-runs"
 ENV_PASSTHROUGH = ("HOME", "USER", "LOGNAME", "PATH", "SHELL", "XAUTHORITY", "XDG_RUNTIME_DIR")

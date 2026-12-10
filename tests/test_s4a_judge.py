@@ -49,12 +49,12 @@ def test_card_page_may_only_carry_the_reviewer_reporters() -> None:
 
 
 def test_native_help_key_must_be_a_no_op() -> None:
-    a = {"help": {"key_opened": True, "windows_before": [], "windows_after": ["Anki Modern UI: shortcuts"]}}
+    a = {"help": {"key_opened": True, "windows_before": [], "windows_after": ["Anki TiPunchLabs UI: shortcuts"]}}
     n_ok = {"help": {"key_opened": False, "windows_before": [], "windows_after": [], "unchanged": True}}
     n_bad = {"help": {"key_opened": False, "windows_before": [], "windows_after": ["Study Deck"], "unchanged": True}}
     assert not any("native" in p for p in j.check_help(n_ok, a))
     assert any("native" in p for p in j.check_help(n_bad, a))
-    a_study = {"help": {**a["help"], "windows_after": ["Anki Modern UI: shortcuts", "Study Deck"]}}
+    a_study = {"help": {**a["help"], "windows_after": ["Anki TiPunchLabs UI: shortcuts", "Study Deck"]}}
     assert any("opened" in p for p in j.check_help(n_ok, a_study))
 
 

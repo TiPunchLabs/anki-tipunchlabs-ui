@@ -34,7 +34,7 @@ PAGE_PROBE_JS = """(() => {
     headingFont: h ? cs(h).fontFamily : null,
     headingSel: h ? h.tagName + (h.id ? '#' + h.id : '') + (h.className ? '.' + h.className : '') : null,
     nightMode: document.documentElement.classList.contains('night-mode'),
-    amuLinks: [...document.querySelectorAll('link[href*="anki_modern_ui"]')].length,
+    amuLinks: [...document.querySelectorAll('link[href*="anki_tipunchlabs_ui"]')].length,
     amuElements: document.querySelectorAll('[class*=amu], [id^=amu]').length,
     fontsLoaded: [...document.fonts].filter(f => f.status === 'loaded').map(f => f.family + ' ' + f.weight),
     bg: cs(document.body).backgroundColor, fg: cs(document.body).color,
@@ -119,7 +119,7 @@ class S1:
 
 def run(run_name: str, mode: str, version: str = "26.09.5") -> dict[str, Any]:
     """Scenario 1 end to end (two launches on the same base)."""
-    addons = {"anki_modern_ui": ADDON_SRC} if mode == "addon" else None
+    addons = {"anki_tipunchlabs_ui": ADDON_SRC} if mode == "addon" else None
     with Session(run_name, FIXTURES / "F" / "collection.anki2", addons=addons, driver=True, version=version) as s:
         s.start()
         sc = S1(s, mode)

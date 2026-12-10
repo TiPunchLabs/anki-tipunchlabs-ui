@@ -27,7 +27,7 @@ from harness.s3a_check import gl_evidence, visit
 from harness.s3c_check import _phase, dash, focus_main, screens, to_decks, wait_decks
 from harness.session import Session
 
-ABOUT = {"fr": "Anki Modern UI : à propos", "en": "Anki Modern UI: about"}
+ABOUT = {"fr": "Anki TiPunchLabs UI : à propos", "en": "Anki TiPunchLabs UI: about"}
 STRINGS_JS = """(() => { const q = s => document.querySelector(s);
   return {title: q('.amu-head__title') && q('.amu-head__title').innerText,
           sub: q('.amu-head__sub') && q('.amu-head__sub').innerText,
@@ -43,8 +43,8 @@ def about(s: Session, lang: str, report: dict[str, Any]) -> None:
     """Open the about box from the Tools menu, read it, close it."""
     report["about_menu"] = s.drive("trigger_menu", text=ABOUT[lang])["result"]
     time.sleep(1.5)
-    report["about"] = s.drive("window_text", title="Anki Modern UI")["result"]
-    s.drive("close_window", title="Anki Modern UI")
+    report["about"] = s.drive("window_text", title="Anki TiPunchLabs UI")["result"]
+    s.drive("close_window", title="Anki TiPunchLabs UI")
     time.sleep(1.0)
     focus_main(s)
 
@@ -69,7 +69,7 @@ def run_fr(run_name: str) -> dict[str, Any]:
     """French interface: own strings in French, native strings Anki's own French."""
     report: dict[str, Any] = {"run": run_name, "mode": "fr"}
     with Session(
-        run_name, FIXTURES / "F" / "collection.anki2", addons={"anki_modern_ui": ADDON_SRC}, driver=True, lang="fr_FR"
+        run_name, FIXTURES / "F" / "collection.anki2", addons={"anki_tipunchlabs_ui": ADDON_SRC}, driver=True, lang="fr_FR"
     ) as s:
         s.start()
         phases: list[tuple[str, Callable[[], None]]] = [
@@ -127,7 +127,7 @@ def run_install(run_name: str, pkg: Path) -> dict[str, Any]:
         focus_main(s1)
         report["exit_code_1"] = s1.quit()
         base = s1.base
-    folder = base / "addons21" / "anki_modern_ui"
+    folder = base / "addons21" / "anki_tipunchlabs_ui"
     report["meta"] = json.loads((folder / "meta.json").read_text()) if (folder / "meta.json").exists() else None
     with Session(f"{run_name}-2", None, reuse_base=base, driver=True) as s:
         s.start()

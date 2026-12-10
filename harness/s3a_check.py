@@ -32,7 +32,7 @@ PROBE_JS = """(() => {
   return {
     night: document.documentElement.classList.contains('night-mode'),
     amuState: document.documentElement.dataset.amuState || null,
-    amuLinks: [...document.querySelectorAll('link[href*="anki_modern_ui"]')].map(l => l.href.split('/').pop()),
+    amuLinks: [...document.querySelectorAll('link[href*="anki_tipunchlabs_ui"]')].map(l => l.href.split('/').pop()),
     bodyBg: getComputedStyle(document.body).backgroundColor,
     bodyFont: getComputedStyle(document.body).fontFamily.slice(0, 40),
     decksColor: decks ? decks.color : null,
@@ -61,7 +61,7 @@ CARD_PAGE_JS = """(() => { const r = getComputedStyle(document.documentElement),
   return {vars: out, bodyBg: getComputedStyle(document.body).backgroundColor,
           bodyColor: getComputedStyle(document.body).color,
           qaColor: qa ? getComputedStyle(qa).color : null, qaFont: qa ? getComputedStyle(qa).fontFamily : null,
-          amuLinks: [...document.querySelectorAll('link[href*="anki_modern_ui"]')].map(l => l.href.split('/').pop())};
+          amuLinks: [...document.querySelectorAll('link[href*="anki_tipunchlabs_ui"]')].map(l => l.href.split('/').pop())};
 })()""".replace("__VARS__", json.dumps(list(CARD_VARS)))
 WEBGL_JS = """(() => { const c = document.createElement('canvas');
   const g = c.getContext('webgl') || c.getContext('experimental-webgl');
@@ -173,7 +173,7 @@ def visit(s: Session, label: str, report: dict[str, Any]) -> None:
 
 def run(run_name: str, mode: str) -> dict[str, Any]:
     """S3a check end to end (one launch)."""
-    addons = {"anki_modern_ui": ADDON_SRC} if mode == "addon" else None
+    addons = {"anki_tipunchlabs_ui": ADDON_SRC} if mode == "addon" else None
     report: dict[str, Any] = {"run": run_name, "mode": mode}
     with Session(run_name, FIXTURES / "F" / "collection.anki2", addons=addons, driver=True) as s:
         s.start()
@@ -187,7 +187,7 @@ def run(run_name: str, mode: str) -> dict[str, Any]:
         visit(s, "dark", report)
         if mode == "addon":
             conf = {"features": {"theme": False, "deck_screen": True, "reviewer": True}, "deck_screen_today_block": True}
-            report["kill_theme"] = s.drive("write_config", addon="anki_modern_ui", conf=conf)
+            report["kill_theme"] = s.drive("write_config", addon="anki_tipunchlabs_ui", conf=conf)
         time.sleep(2.0)
         visit(s, "themeoff", report)
         report["exit_code"] = s.quit()

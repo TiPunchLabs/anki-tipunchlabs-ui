@@ -24,7 +24,7 @@ def probe(s: Session) -> dict:
 
 def main(run: str, mode: str) -> None:
     """Show answer, then Tab x6 and Shift+Tab x6, recording focus after each press."""
-    addons = {"anki_modern_ui": ADDON_SRC} if mode == "addon" else None
+    addons = {"anki_tipunchlabs_ui": ADDON_SRC} if mode == "addon" else None
     with Session(run, FIXTURES / "F" / "collection.anki2", addons=addons) as s:
         s.start()
         open_deck_and_study(s, "Python")

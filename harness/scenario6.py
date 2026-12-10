@@ -19,10 +19,10 @@ from harness.paths import ADDON_SRC, FIXTURES, HOME
 from harness.reviewer_driver import click_deck, wait_answer, wait_question
 from harness.session import Session
 
-PKG = "anki_modern_ui"
+PKG = "anki_tipunchlabs_ui"
 V5_JS = """(() => ({
-  links: [...document.querySelectorAll('link[href*="anki_modern_ui"]')].map(l => l.getAttribute('href').split('/').pop()),
-  scripts: [...document.querySelectorAll('script[src*="anki_modern_ui"]')].length,
+  links: [...document.querySelectorAll('link[href*="anki_tipunchlabs_ui"]')].map(l => l.getAttribute('href').split('/').pop()),
+  scripts: [...document.querySelectorAll('script[src*="anki_tipunchlabs_ui"]')].length,
   elements: document.querySelectorAll('[class*=amu], [id^=amu]').length,
   probeGlobal: typeof window.amuProbe !== 'undefined',
   bodyFont: getComputedStyle(document.body).fontFamily,
